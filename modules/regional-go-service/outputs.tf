@@ -20,6 +20,11 @@ output "access_policy" {
   value       = module.this.access_policy
 }
 
+output "custom_audiences" {
+  description = "Per region, the audiences Cloud Run accepts on ID tokens besides the service's run.app URLs; null when none are set."
+  value       = module.this.custom_audiences
+}
+
 output "network_tags" {
   description = "Network tags on each region's direct VPC egress interface, keyed by region. An untagged region and a region in regional-connector report null."
   value       = module.this.network_tags
