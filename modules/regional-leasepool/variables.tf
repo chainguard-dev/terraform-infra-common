@@ -13,6 +13,11 @@ variable "name" {
     condition     = can(regex("^[a-z][a-z0-9-]{0,23}$", var.name))
     error_message = "name must begin with a letter and contain at most 24 lowercase letters, digits or hyphens."
   }
+  validation {
+    # https://docs.cloud.google.com/storage/docs/buckets#naming
+    condition     = !startswith(var.name, "goog") && !can(regex("g[o0][o0]gle", var.name))
+    error_message = "name prefixes the lease bucket names, so it must not start with \"goog\" or contain \"google\" or a spelling of it with 0 for o, such as \"g00gle\"."
+  }
 }
 
 variable "regions" {

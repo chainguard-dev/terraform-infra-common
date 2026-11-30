@@ -41,6 +41,24 @@ resource "google_storage_bucket" "leases" {
     retention_duration_seconds = 0
   }
 
+  lifecycle {
+    # A null team leaves a null squad value; the check skips null values.
+    # The provider adds goog-terraform-provisioned to the bucket on create
+    # (add_terraform_attribution_label defaults to true), so the configured
+    # labels get 63 of the 64 a bucket allows. effective_labels would count it
+    # directly, but it is unknown at plan under mock_provider.
+    # https://docs.cloud.google.com/storage/docs/tags-and-labels
+    postcondition {
+      condition = length([for k, v in self.labels : k if v != null]) <= 63 && alltrue([
+        for k, v in self.labels : v == null || (
+          can(regex("^([a-z]|[^\\x00-\\x7F\\p{Lu}\\p{Lt}])([a-z0-9_-]|[^\\x00-\\x7F\\p{Lu}\\p{Lt}]){0,62}$", k)) &&
+          can(regex("^([a-z0-9_-]|[^\\x00-\\x7F\\p{Lu}\\p{Lt}]){0,63}$", v))
+        )
+      ])
+      error_message = "The lease bucket labels (labels plus the ones the module adds) allow at most 63 entries, leaving room for the goog-terraform-provisioned label the provider adds; keys must be 1-63 characters starting with a lowercase letter or international character, and keys and values may use only lowercase letters, digits, underscores, dashes, and international characters, with values at most 63 characters."
+    }
+  }
+
   labels = merge({
     terraform-module = "regional-leasepool"
     name             = var.name
