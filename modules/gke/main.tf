@@ -94,6 +94,13 @@ locals {
   pool_models = {
     for name, p in var.pools : name => coalesce(p.provisioning_model, p.spot ? "spot" : "on-demand")
   }
+
+  // Null keeps the allow-all entry, so existing callers that do not set the
+  // input plan no change.
+  master_authorized_networks = var.master_authorized_networks != null ? var.master_authorized_networks : [{
+    display_name = "Everywhere"
+    cidr_block   = "0.0.0.0/0"
+  }]
 }
 
 resource "google_container_cluster" "this" {
@@ -236,16 +243,28 @@ resource "google_container_cluster" "this" {
     }
   }
 
+  # GitHub-hosted runners have no stable address range to list here, so a
+  # caller that restricts this list moves its CI to the DNS endpoint below,
+  # which authorizes by IAM rather than source address.
   master_authorized_networks_config {
-    # gcp_public_cidrs_access_enabled = true
-    cidr_blocks {
-      display_name = "Everywhere"
-      cidr_block   = "0.0.0.0/0"
-    }
+    gcp_public_cidrs_access_enabled = var.gcp_public_cidrs_access_enabled
 
-    # TODO: Pin this to https://api.github.com/meta
-    # Github recommends against doing this, so maybe there's a more effective way, perhaps a certain scale with a tail?
-    # cidr_blocks {}
+    dynamic "cidr_blocks" {
+      for_each = local.master_authorized_networks
+      content {
+        display_name = cidr_blocks.value.display_name
+        cidr_block   = cidr_blocks.value.cidr_block
+      }
+    }
+  }
+
+  dynamic "control_plane_endpoints_config" {
+    for_each = var.dns_endpoint_allow_external_traffic == null ? [] : [var.dns_endpoint_allow_external_traffic]
+    content {
+      dns_endpoint_config {
+        allow_external_traffic = control_plane_endpoints_config.value
+      }
+    }
   }
 
   private_cluster_config {

@@ -21,6 +21,34 @@ output "cluster_private_endpoint" {
   sensitive   = true
 }
 
+output "cluster_dns_endpoint" {
+  description = "DNS control-plane endpoint (*.gke.goog). It serves a publicly trusted certificate, so clients connect without cluster_ca_certificate. Reachable from outside the cluster VPC only when dns_endpoint_allow_external_traffic is true. Null when the cluster reports no DNS endpoint config, so a client that dials it must check for null rather than fall back to another host."
+  # Nested splats rather than [0]: a cluster may report
+  # control_plane_endpoints_config with no dns_endpoint_config, and that must
+  # read as null, not fail every plan of the stage.
+  value = one(flatten(google_container_cluster.this.control_plane_endpoints_config[*].dns_endpoint_config[*].endpoint))
+}
+
+output "master_authorized_networks" {
+  description = "The CIDR blocks the control plane's public IP endpoint accepts, read from the rendered cluster."
+  value = [
+    for b in google_container_cluster.this.master_authorized_networks_config[0].cidr_blocks : {
+      cidr_block   = b.cidr_block
+      display_name = b.display_name
+    }
+  ]
+}
+
+output "gcp_public_cidrs_access_enabled" {
+  description = "Whether Google Cloud's public IP ranges bypass master_authorized_networks, read from the rendered cluster."
+  value       = google_container_cluster.this.master_authorized_networks_config[0].gcp_public_cidrs_access_enabled
+}
+
+output "dns_endpoint_allow_external_traffic" {
+  description = "Whether the DNS endpoint accepts clients outside the cluster VPC, read from the rendered cluster. Null when the cluster reports no DNS endpoint config."
+  value       = one(flatten(google_container_cluster.this.control_plane_endpoints_config[*].dns_endpoint_config[*].allow_external_traffic))
+}
+
 output "cluster_ca_certificate" {
   # one() instead of [0]: master_auth is computed and empty in mocked test
   # plans; on a real cluster it always has exactly one element.

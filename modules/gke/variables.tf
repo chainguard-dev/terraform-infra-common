@@ -378,6 +378,40 @@ variable "enable_private_nodes" {
   description = "Enable private nodes by default"
 }
 
+variable "master_authorized_networks" {
+  description = "Source CIDR blocks the control plane's public IP endpoint accepts. Null (the default) keeps the historical single entry, 0.0.0.0/0. An empty list admits no public source, so clients outside the cluster VPC reach the API only through the DNS endpoint (dns_endpoint_allow_external_traffic). Clients on the cluster VPC use the private endpoint (output cluster_private_endpoint)."
+  type = list(object({
+    cidr_block   = string
+    display_name = string
+  }))
+  default = null
+
+  validation {
+    condition     = var.master_authorized_networks == null ? true : alltrue([for n in var.master_authorized_networks : can(cidrhost(n.cidr_block, 0))])
+    error_message = "Every master_authorized_networks cidr_block must be a CIDR such as 203.0.113.0/24."
+  }
+
+  # Left null, gcp_public_cidrs_access_enabled keeps GKE's setting, which is
+  # true on existing clusters, so a restricted list would still admit every
+  # Google Cloud address.
+  validation {
+    condition     = var.master_authorized_networks == null || var.gcp_public_cidrs_access_enabled != null
+    error_message = "Set gcp_public_cidrs_access_enabled (true or false) whenever master_authorized_networks is set."
+  }
+}
+
+variable "gcp_public_cidrs_access_enabled" {
+  description = "Whether Google Cloud's public IP ranges, which include any project's Compute Engine and Cloud Run egress addresses, may reach the control plane's public IP endpoint regardless of master_authorized_networks. Null (the default) leaves GKE's setting as it is, and is allowed only while master_authorized_networks is null. Set false next to a restricted master_authorized_networks, or the restriction admits every Google Cloud tenant. GKE keeps the last value applied, so returning the input to null does not revert it; set the value you want instead."
+  type        = bool
+  default     = null
+}
+
+variable "dns_endpoint_allow_external_traffic" {
+  description = "Whether the control plane's DNS endpoint (output cluster_dns_endpoint, *.gke.goog) accepts clients outside the cluster VPC. The endpoint checks container.clusters.connect on the caller's Google identity before it forwards the request to the API server, so it needs no source allowlist and suits CI runners without stable addresses. Null (the default) emits no control_plane_endpoints_config block, so callers that do not set it plan no change. GKE keeps the last value applied, so returning the input to null does not revert it; set false to close the endpoint to external clients."
+  type        = bool
+  default     = null
+}
+
 variable "labels" {
   description = "Labels to apply to the gke resources."
   type        = map(string)
