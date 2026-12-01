@@ -155,7 +155,7 @@ module "triggers" {
 
   notification_channels = var.notification_channels
 
-  resource_manager_tags = var.resource_manager_tags
+  resource_manager_tags = var.tag_triggers ? var.resource_manager_tags : {}
 }
 
 // Additive triggers on dedicated topics for types routed off the shared broker.
@@ -180,7 +180,7 @@ module "extra-triggers" {
 
   notification_channels = var.notification_channels
 
-  resource_manager_tags = var.resource_manager_tags
+  resource_manager_tags = var.tag_triggers ? var.resource_manager_tags : {}
 }
 
 module "recorder-dashboard" {

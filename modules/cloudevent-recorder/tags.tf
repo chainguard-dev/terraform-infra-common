@@ -23,7 +23,7 @@ resource "google_tags_location_tag_binding" "recorder_bucket" {
 // immutable and replaces the topic.
 locals {
   pubsub_topic_tag_bindings = {
-    for pair in setproduct(keys(google_pubsub_topic.dead-letter), keys(var.resource_manager_tags)) :
+    for pair in setproduct(var.tag_triggers ? keys(google_pubsub_topic.dead-letter) : [], keys(var.resource_manager_tags)) :
     "${pair[0]}/${pair[1]}" => {
       name      = google_pubsub_topic.dead-letter[pair[0]].name
       tag_value = var.resource_manager_tags[pair[1]]
@@ -31,7 +31,7 @@ locals {
   }
 
   dlq_subscription_tag_bindings = {
-    for pair in setproduct(keys(google_pubsub_subscription.dead-letter-pull-sub), keys(var.resource_manager_tags)) :
+    for pair in setproduct(var.tag_triggers ? keys(google_pubsub_subscription.dead-letter-pull-sub) : [], keys(var.resource_manager_tags)) :
     "${pair[0]}/${pair[1]}" => {
       name      = google_pubsub_subscription.dead-letter-pull-sub[pair[0]].name
       tag_value = var.resource_manager_tags[pair[1]]
@@ -39,7 +39,7 @@ locals {
   }
 
   subscription_tag_bindings = {
-    for pair in setproduct(keys(google_pubsub_subscription.this), keys(var.resource_manager_tags)) :
+    for pair in setproduct(var.tag_triggers ? keys(google_pubsub_subscription.this) : [], keys(var.resource_manager_tags)) :
     "${pair[0]}/${pair[1]}" => {
       name      = google_pubsub_subscription.this[pair[0]].name
       tag_value = var.resource_manager_tags[pair[1]]

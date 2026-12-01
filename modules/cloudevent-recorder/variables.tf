@@ -271,3 +271,10 @@ variable "tag_bigquery" {
   default     = true
   nullable    = false
 }
+
+variable "tag_triggers" {
+  description = "Whether to bind resource_manager_tags to each event type's subscription, dead-letter topic and dead-letter subscription, under either method. That is three bindings per type, region and tag. Every plan reads each binding back against the project's Resource Manager tags read quota. Set to false when the project's tags name the same owner, since these resources inherit them."
+  type        = bool
+  default     = true
+  nullable    = false
+}
