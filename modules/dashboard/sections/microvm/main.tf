@@ -20,6 +20,8 @@ SPDX-License-Identifier: Apache-2.0
 //      (egress decisions, the per-VM resource collector, qemu lifecycle).
 //      Scoped to JUST var.namespace, the dedicated namespace this service's
 //      agent pods run in, via the GMP prometheus_target resource label.
+//      Omitted when var.namespace is null, for guests on node pods shared
+//      across services, where no namespace holds just this service's guests.
 //
 // The same metric name (e.g. microvm_fsop_total) is exported by both loci; the
 // service_name (metric label) vs namespace (resource label) scoping keeps the
@@ -31,8 +33,9 @@ variable "filter" {
 }
 
 variable "namespace" {
-  description = "The GKE namespace the service's microvm agent pods run in; the agent-pod group is scoped to it."
+  description = "The GKE namespace the service's microvm agent pods run in; the agent-pod group is scoped to it. Null omits the agent-pod group, for a service whose guests run on shared node pods that no namespace of its own holds."
   type        = string
+  default     = null
 }
 
 variable "collapsed" {
@@ -46,7 +49,7 @@ module "width" { source = "../width" }
 locals {
   // Agent pods are scraped by GMP PodMonitoring, so their namespace is a
   // prometheus_target resource label (not a metric label).
-  pod_filter = ["resource.label.\"namespace\"=\"${var.namespace}\""]
+  pod_filter = var.namespace == null ? [] : ["resource.label.\"namespace\"=\"${var.namespace}\""]
 
   columns = 3
   unit    = module.width.size / local.columns
@@ -360,6 +363,7 @@ module "control_plane" {
 }
 
 module "pods" {
+  count     = var.namespace == null ? 0 : 1
   source    = "../collapsible"
   title     = "microvm: agent pods (${var.namespace})"
   tiles     = local.pod_tiles
@@ -367,5 +371,5 @@ module "pods" {
 }
 
 output "sections" {
-  value = [module.control_plane.section, module.pods.section]
+  value = concat([module.control_plane.section], module.pods[*].section)
 }

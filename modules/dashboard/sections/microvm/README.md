@@ -4,7 +4,9 @@ Surfaces the [microvm](https://github.com/chainguard-dev/mono/tree/main/microvm)
 stack's two host-side observability loci as two collapsible groups on a
 service/reconciler dashboard. Enabled by setting `microvm = "<namespace>"` on
 the `dashboard/service` module, where `<namespace>` is the dedicated GKE
-namespace this service's microvm agent pods run in.
+namespace this service's microvm agent pods run in. A null `namespace` on this
+module leaves out the agent-pod group, for a service whose guests run on
+shared node pods that no namespace of its own holds.
 
 The two loci export some of the same metric names (e.g. `microvm_fsop_total`),
 so the groups scope differently to keep them separate:
@@ -95,7 +97,7 @@ No resources.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_collapsed"></a> [collapsed](#input\_collapsed) | Whether the two microvm groups start collapsed. | `bool` | `true` | no |
 | <a name="input_filter"></a> [filter](#input\_filter) | Monitoring filter scoping the control-plane metrics to this service (e.g. the service\_name metric-label filter). | `list(string)` | n/a | yes |
-| <a name="input_namespace"></a> [namespace](#input\_namespace) | The GKE namespace the service's microvm agent pods run in; the agent-pod group is scoped to it. | `string` | n/a | yes |
+| <a name="input_namespace"></a> [namespace](#input\_namespace) | The GKE namespace the service's microvm agent pods run in; the agent-pod group is scoped to it. Null omits the agent-pod group, for a service whose guests run on shared node pods that no namespace of its own holds. | `string` | `null` | no |
 
 ## Outputs
 
