@@ -36,6 +36,11 @@ output "containers" {
   value       = module.this.containers
 }
 
+output "scaling" {
+  description = "Rendered revision and service instance limits, keyed by region."
+  value       = module.this.scaling
+}
+
 output "tag_bindings" {
   description = "Cloud Run tag binding parents, values and locations, keyed by region/tag key."
   value       = module.this.tag_bindings

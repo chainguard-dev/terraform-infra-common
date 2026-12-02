@@ -62,6 +62,16 @@ output "containers" {
   value       = { for region, service in google_cloud_run_v2_service.this : region => service.template[0].containers }
 }
 
+output "scaling" {
+  description = "Rendered revision and service instance limits, keyed by region."
+  value = {
+    for region, service in google_cloud_run_v2_service.this : region => {
+      max_instances         = service.template[0].scaling[0].max_instance_count
+      service_max_instances = try(service.scaling[0].max_instance_count, null)
+    }
+  }
+}
+
 output "tag_bindings" {
   description = "Cloud Run tag binding parents, values and locations, keyed by region/tag key."
   value = { for key, binding in google_tags_location_tag_binding.this : key => {
