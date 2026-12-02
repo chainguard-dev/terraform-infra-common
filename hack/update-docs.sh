@@ -35,14 +35,31 @@ fi
 sorted=$(echo "${directories}" | sort)
 sorted=$(echo "${sorted}" | uniq)
 
+scratch="$(mktemp -d)"
+trap 'rm -rf "${scratch:?}"' EXIT
+
 # Update terraform docs
 for d in ${sorted}; do
     echo "###############################################"
     echo "# Generating ${d}"
+    src="${d}"
+    # terraform-docs merges *_override.tf into the inputs it documents. An
+    # override file holds a value for one consumer that is not published, so
+    # the README documents the module without it.
+    if compgen -G "${d}/*_override.tf" > /dev/null; then
+        src="${scratch}/module"
+        rm -rf "${src:?}"
+        mkdir -p "${src}"
+        find "${d}" -maxdepth 1 -type f \( -name '*.tf' -o -name 'README.md' \) \
+            -not -name '*_override.tf' -exec cp {} "${src}/" \;
+    fi
     terraform-docs markdown table \
         --output-file README.md \
         --output-mode inject \
         --lockfile=false \
         "${config_args[@]}" \
-        "${d}"
+        "${src}"
+    if [[ "${src}" != "${d}" ]]; then
+        cp "${src}/README.md" "${d}/README.md"
+    fi
 done

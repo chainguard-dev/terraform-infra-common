@@ -230,7 +230,7 @@ variable "enable_otel_sidecar" {
 variable "otel_collector_image" {
   type = string
   // digestabot keeps this digest current and needs the tag to look it up.
-  default     = "chainguard/opentelemetry-collector-contrib:latest@sha256:81fe61fca7834fb5e162aed4f883c52b9db99ed3ef8f2cb3ca068423b8793ab2"
+  default     = "chainguard/opentelemetry-collector-contrib:latest@sha256:14515b5ab8053fa9f330cd6d855b25e5a7d6cbe0aad75d5df17d5a113d5c604f"
   description = "The otel collector sidecar image. Cloud Run pulls it directly, so it must be in Artifact Registry (including gcr.io), or public on Docker Hub or GHCR; a cgr.dev image needs an Artifact Registry remote repository. Pin it by digest, since Cloud Run resolves a tag on every deploy. The bundled scrape config enables native histogram scraping by default, which needs opentelemetry-collector-contrib v0.142.0 or later; older collectors reject the config at startup."
 }
 
