@@ -307,6 +307,17 @@ variable "release_channel" {
   description = "GKE release channel"
 }
 
+variable "binary_authorization_evaluation_mode" {
+  type        = string
+  default     = null
+  description = "Binary Authorization evaluation mode. PROJECT_SINGLETON_POLICY_ENFORCE admits a pod only when the project's Binary Authorization policy allows the image of each entry in its containers and ephemeralContainers, in that policy's enforcement mode (dry-run logs and admits). GKE does not check init container images. DISABLED turns admission checks off. Null (the default) emits no binary_authorization block, so callers that do not set it plan no change. The project needs binaryauthorization.googleapis.com enabled before a cluster sets PROJECT_SINGLETON_POLICY_ENFORCE."
+
+  validation {
+    condition     = var.binary_authorization_evaluation_mode == null ? true : contains(["DISABLED", "PROJECT_SINGLETON_POLICY_ENFORCE"], var.binary_authorization_evaluation_mode)
+    error_message = "binary_authorization_evaluation_mode must be null, \"DISABLED\", or \"PROJECT_SINGLETON_POLICY_ENFORCE\"."
+  }
+}
+
 variable "cluster_autoscaling" {
   type        = bool
   default     = false

@@ -160,6 +160,15 @@ resource "google_container_cluster" "this" {
     channel = var.release_channel
   }
 
+  # Admission against the project's Binary Authorization policy. Emitted only
+  # when set, so clusters that have not opted in keep their plan.
+  dynamic "binary_authorization" {
+    for_each = var.binary_authorization_evaluation_mode == null ? [] : [var.binary_authorization_evaluation_mode]
+    content {
+      evaluation_mode = binary_authorization.value
+    }
+  }
+
   # Confines GKE's automatic maintenance (control plane and node pool
   # upgrades, including surge drains) to a recurring window. Unset, GKE may
   # upgrade at any time of day.
