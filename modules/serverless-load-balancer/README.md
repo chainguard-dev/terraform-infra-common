@@ -119,6 +119,6 @@ No modules.
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_backend_buckets"></a> [backend\_buckets](#output\_backend\_buckets) | Module-managed backend buckets by hostname. Callers can attach signed-URL keys using the backend name. |
-| <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed service backends by hostname, for backend-scoped IAM and consumer tests. Excludes inherited and out-of-band access. |
+| <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed service backends by hostname, for backend-scoped IAM and consumer tests. generated\_id is the numeric backend service ID that IAP puts in the JWT audience. Excludes inherited and out-of-band access. |
 | <a name="output_resource_ids"></a> [resource\_ids](#output\_resource\_ids) | IDs of all NEGs, backends, URL map, TLS policy, HTTPS proxy and forwarding rules managed by this module. |
 <!-- END_TF_DOCS -->

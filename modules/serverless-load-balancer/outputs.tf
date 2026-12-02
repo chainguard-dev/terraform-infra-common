@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 output "backend_services" {
-  description = "Module-managed service backends by hostname, for backend-scoped IAM and consumer tests. Excludes inherited and out-of-band access."
+  description = "Module-managed service backends by hostname, for backend-scoped IAM and consumer tests. generated_id is the numeric backend service ID that IAP puts in the JWT audience. Excludes inherited and out-of-band access."
   value = {
     for host, backend in google_compute_backend_service.public-services : host => {
       name                  = backend.name
       id                    = backend.id
+      generated_id          = backend.generated_id
       iap_enabled           = one(backend.iap[*].enabled)
       enable_cdn            = backend.enable_cdn
       load_balancing_scheme = backend.load_balancing_scheme

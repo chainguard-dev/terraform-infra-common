@@ -261,7 +261,7 @@ The module no longer sets `team` or `product` labels on its global IPv4 and IPv6
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_backend_buckets"></a> [backend\_buckets](#output\_backend\_buckets) | The backend buckets created for buckets, keyed by hostname: name and id. A caller serving a bucket to signed URLs only attaches its Cloud CDN signed-URL keys to the name, in Terraform or out of band so the key values never enter state, and grants Cloud CDN's fill service agent read on the storage bucket; the id is what the URL map routes the hostname's traffic through. |
-| <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed backend services keyed by hostname, with identifiers for backend-scoped IAM and security configuration for consumer tests. Excludes inherited and out-of-band access. |
+| <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed backend services keyed by hostname, with identifiers for backend-scoped IAM (generated\_id is the numeric ID that IAP puts in the JWT audience) and security configuration for consumer tests. Excludes inherited and out-of-band access. |
 | <a name="output_frontend"></a> [frontend](#output\_frontend) | Global frontend IP addresses. ipv6\_address is null when IPv6 is disabled. |
 | <a name="output_resource_ids"></a> [resource\_ids](#output\_resource\_ids) | IDs of all frontend addresses, DNS records, certificates and load-balancing resources managed by this assembly. |
 <!-- END_TF_DOCS -->

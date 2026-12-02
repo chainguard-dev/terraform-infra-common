@@ -12,7 +12,7 @@ output "frontend" {
 }
 
 output "backend_services" {
-  description = "Module-managed backend services keyed by hostname, with identifiers for backend-scoped IAM and security configuration for consumer tests. Excludes inherited and out-of-band access."
+  description = "Module-managed backend services keyed by hostname, with identifiers for backend-scoped IAM (generated_id is the numeric ID that IAP puts in the JWT audience) and security configuration for consumer tests. Excludes inherited and out-of-band access."
   value       = module.load_balancer.backend_services
 }
 

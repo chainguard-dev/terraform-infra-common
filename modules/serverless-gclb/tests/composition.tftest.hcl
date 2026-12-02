@@ -17,7 +17,8 @@ mock_provider "google" {
 
   mock_resource "google_compute_backend_service" {
     defaults = {
-      id = "projects/workload-project/global/backendServices/receiver"
+      id           = "projects/workload-project/global/backendServices/receiver"
+      generated_id = 1234567890123456789
     }
   }
 }
@@ -28,6 +29,7 @@ variables {
       "legacy.example.dev" = {
         name                  = "receiver"
         id                    = "projects/workload-project/global/backendServices/receiver"
+        generated_id          = 1234567890123456789
         iap_enabled           = null
         enable_cdn            = false
         load_balancing_scheme = "EXTERNAL"
@@ -162,6 +164,7 @@ run "independent_components_accept_separate_dns_authority" {
         "receiver.example.dev" = {
           name                  = "receiver"
           id                    = "projects/workload-project/global/backendServices/receiver"
+          generated_id          = 1234567890123456789
           iap_enabled           = true
           enable_cdn            = false
           load_balancing_scheme = "EXTERNAL_MANAGED"
