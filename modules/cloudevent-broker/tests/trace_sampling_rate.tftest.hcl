@@ -1,6 +1,9 @@
 # Copyright 2026 Chainguard, Inc.
 # SPDX-License-Identifier: Apache-2.0
 
+# This module does not declare google-beta, which regional-service requires.
+# Each run maps the mocks explicitly so they reach that child module instead
+# of a real provider that needs credentials.
 mock_provider "google" {
   mock_data "google_project" {
     defaults = { number = "123456789" }
@@ -22,6 +25,12 @@ variables {
 
 run "unset_rate_adds_no_env" {
   command = plan
+  providers = {
+    google      = google
+    google-beta = google-beta
+    ko          = ko
+    cosign      = cosign
+  }
   assert {
     condition = length(flatten([
       for c in module.this.containers["us-central1"] : [
@@ -34,6 +43,12 @@ run "unset_rate_adds_no_env" {
 
 run "set_rate_reaches_ingress" {
   command = plan
+  providers = {
+    google      = google
+    google-beta = google-beta
+    ko          = ko
+    cosign      = cosign
+  }
   variables {
     trace_sampling_rate = 1.0
   }
@@ -49,6 +64,12 @@ run "set_rate_reaches_ingress" {
 
 run "out_of_range_rate_fails" {
   command = plan
+  providers = {
+    google      = google
+    google-beta = google-beta
+    ko          = ko
+    cosign      = cosign
+  }
   variables {
     trace_sampling_rate = 1.5
   }

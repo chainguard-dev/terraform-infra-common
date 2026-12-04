@@ -8,9 +8,6 @@ terraform {
       source  = "hashicorp/google"
       version = ">= 8.7.0"
     }
-    // Required transitively by the regional-go-service child module; declared
-    // here so provider configurations attach at the root module.
-    google-beta = { source = "hashicorp/google-beta" }
   }
 }
 
