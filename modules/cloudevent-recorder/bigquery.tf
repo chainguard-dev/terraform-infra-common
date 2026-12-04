@@ -41,7 +41,7 @@ resource "google_bigquery_table" "types" {
 
   clustering = each.value.clustering
 
-  deletion_protection = each.value.deletion_protection != null ? each.value.deletion_protection : var.deletion_protection
+  deletion_protection = each.value.append_only || coalesce(each.value.deletion_protection, var.deletion_protection)
 }
 
 // Create an identity that will be used to run the BQ DTS job,
@@ -52,6 +52,19 @@ resource "google_service_account" "import-identity" {
   display_name = "BigQuery import identity"
 }
 
+resource "google_project_iam_custom_role" "append-only-import" {
+  count = anytrue([for cfg in values(var.types) : cfg.append_only]) ? 1 : 0
+
+  project     = var.project_id
+  role_id     = "${replace(var.name, "-", "_")}_append_import"
+  title       = "${var.name} append-only import"
+  description = "Lets the ${var.name} DTS import identity load into its append_only tables without dropping them or changing their schema, expiration or IAM."
+  permissions = [
+    "bigquery.tables.get",
+    "bigquery.tables.updateData",
+  ]
+}
+
 // Only the DTS import identity should ever write to our dataset's tables.
 resource "google_bigquery_table_iam_binding" "import-writes-to-tables" {
   for_each = var.types
@@ -59,7 +72,7 @@ resource "google_bigquery_table_iam_binding" "import-writes-to-tables" {
   project    = var.project_id
   dataset_id = google_bigquery_dataset.this.dataset_id
   table_id   = google_bigquery_table.types[each.key].table_id
-  role       = "roles/bigquery.admin"
+  role       = each.value.append_only ? google_project_iam_custom_role.append-only-import[0].id : "roles/bigquery.admin"
   members    = ["serviceAccount:${google_service_account.import-identity.email}"]
 }
 

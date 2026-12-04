@@ -112,7 +112,22 @@ variable "types" {
     // re-partitioned, or removed — so iterating on the schema doesn't
     // require the schema-deletion playbook dance.
     deletion_protection = optional(bool, null)
+    // Swaps the import identity's roles/bigquery.admin for a role with only
+    // bigquery.tables.get and bigquery.tables.updateData, and forces deletion
+    // protection. The import identity can no longer drop the table or change
+    // its schema, expiration or IAM, but updateData still lets a job run as
+    // it truncate or DML-delete rows. Principals with BigQuery roles on the
+    // project or dataset can still delete rows.
+    // The role exists while any type sets append_only. Re-adding one within
+    // 7 days of removing the last undeletes it; 7 to 37 days after, the role
+    // ID is still reserved and creating it fails.
+    append_only = optional(bool, false)
   }))
+
+  validation {
+    condition     = alltrue([for cfg in values(var.types) : !(cfg.append_only && cfg.deletion_protection == false)])
+    error_message = "An append_only type cannot set deletion_protection = false."
+  }
 }
 
 variable "method" { # todo (jr) add bq method that writes events directly to bq https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_subscription#example-usage---pubsub-subscription-push-bq
