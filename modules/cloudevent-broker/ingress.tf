@@ -69,6 +69,10 @@ module "this" {
         importpath  = "./cmd/ingress"
       }
       ports = [{ container_port = 8080 }]
+      env = var.trace_sampling_rate == null ? [] : [{
+        name  = "OTEL_TRACE_SAMPLING_RATE"
+        value = tostring(var.trace_sampling_rate)
+      }]
       // Only inject EVENT_TYPE_TOPIC_OVERRIDES when at least one type is routed,
       // so callers not using dedicated_topics see no revision diff.
       regional-env = concat(

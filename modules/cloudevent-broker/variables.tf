@@ -44,6 +44,17 @@ variable "limits" {
   default = null
 }
 
+variable "trace_sampling_rate" {
+  description = "Fraction of traces the ingress exports to Cloud Trace, from 0 to 1. The ingress joins the trace of each event it forwards, so when it drops a trace, the subscriber's spans in that trace have a missing parent. Match the rate of the publishers and subscribers whose traces must be complete. Null keeps the httpmetrics default."
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.trace_sampling_rate == null ? true : var.trace_sampling_rate >= 0 && var.trace_sampling_rate <= 1
+    error_message = "trace_sampling_rate must be between 0 and 1."
+  }
+}
+
 variable "enable_profiler" {
   type        = bool
   default     = false

@@ -133,6 +133,7 @@ No requirements.
 | <a name="input_resource_manager_tags"></a> [resource\_manager\_tags](#input\_resource\_manager\_tags) | Resource Manager tags for this module's resources, as tagKeys/<id> => tagValues/<id>. Bound to the broker topics and forwarded to the regional ingress services. | `map(string)` | `{}` | no |
 | <a name="input_scaling"></a> [scaling](#input\_scaling) | The scaling configuration for the service. | <pre>object({<br/>    min_instances                    = optional(number, 0)<br/>    max_instances                    = optional(number, 100)<br/>    max_instance_request_concurrency = optional(number)<br/>  })</pre> | `{}` | no |
 | <a name="input_team"></a> [team](#input\_team) | Team label to apply to resources (replaces deprecated 'squad'). | `string` | n/a | yes |
+| <a name="input_trace_sampling_rate"></a> [trace\_sampling\_rate](#input\_trace\_sampling\_rate) | Fraction of traces the ingress exports to Cloud Trace, from 0 to 1. The ingress joins the trace of each event it forwards, so when it drops a trace, the subscriber's spans in that trace have a missing parent. Match the rate of the publishers and subscribers whose traces must be complete. Null keeps the httpmetrics default. | `number` | `null` | no |
 
 ## Outputs
 
