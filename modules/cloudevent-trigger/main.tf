@@ -159,7 +159,7 @@ resource "google_storage_bucket_iam_binding" "binding_dlq_bucket_creator" {
 resource "google_pubsub_subscription" "dead-letter-pull-sub" {
   name                       = google_pubsub_topic.dead-letter.name
   topic                      = google_pubsub_topic.dead-letter.name
-  message_retention_duration = "86400s"
+  message_retention_duration = var.dead_letter_retention
   labels                     = local.default_labels
 
   // Never expire this subscription. Pub/Sub deletes subscriptions with no

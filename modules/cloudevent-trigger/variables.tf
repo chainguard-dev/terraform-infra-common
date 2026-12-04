@@ -114,6 +114,17 @@ variable "max_delivery_attempts" {
   default     = 20
 }
 
+variable "dead_letter_retention" {
+  description = "How long the dead-letter subscription keeps an event that nothing has pulled, as a duration in seconds such as \"604800s\". Dead-lettered events are only replayable within this window."
+  type        = string
+  default     = "86400s"
+
+  validation {
+    condition     = can(regex("^[0-9]+s$", var.dead_letter_retention)) && try(tonumber(trimsuffix(var.dead_letter_retention, "s")) >= 600 && tonumber(trimsuffix(var.dead_letter_retention, "s")) <= 604800, false)
+    error_message = "Pub/Sub accepts a retention of 600s to 604800s (10 minutes to 7 days)."
+  }
+}
+
 variable "alert_on_dead_letter" {
   description = "Alert (via notification_channels) when events are dead-lettered. Dead-lettered events have exhausted their delivery attempts and will not be redelivered, so without this alert they are a silent failure mode."
   type        = bool
