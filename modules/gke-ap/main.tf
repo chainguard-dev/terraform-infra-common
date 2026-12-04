@@ -153,7 +153,22 @@ resource "google_container_cluster" "this" {
   lifecycle {
     # https://github.com/hashicorp/terraform-provider-google/issues/6901
     ignore_changes = [initial_node_count]
+
+    postcondition {
+      condition     = length(self.resource_labels) <= 64
+      error_message = "The cluster takes at most 64 labels, counting those the module adds, but its labels hold ${length(self.resource_labels)}."
+    }
+    postcondition {
+      condition     = alltrue([for k, v in self.resource_labels : can(regex(local.label_key_pattern, k)) && (v == null || can(regex(local.label_value_pattern, v)))])
+      error_message = "Label keys must be 1-63 characters starting with a lowercase or international letter, and values at most 63 characters, using only lowercase letters, digits, underscores, dashes, and international characters, counting those the module adds. Invalid: ${join(", ", [for k, v in self.resource_labels : "${k}=${v}" if !(can(regex(local.label_key_pattern, k)) && (v == null || can(regex(local.label_value_pattern, v))))])}."
+    }
   }
 
   depends_on = [google_service_account.cluster_default]
+}
+
+locals {
+  // https://cloud.google.com/resource-manager/docs/labels-overview#requirements
+  label_key_pattern   = "^([a-z]|[^\\x00-\\x7F])([a-z0-9_-]|[^\\x00-\\x7F]){0,62}$"
+  label_value_pattern = "^([a-z0-9_-]|[^\\x00-\\x7F]){0,63}$"
 }
