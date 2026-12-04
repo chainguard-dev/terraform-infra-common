@@ -14,6 +14,7 @@ import (
 	"mime"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/chainguard-dev/clog"
@@ -464,9 +465,12 @@ func isPullRequestMerged(eventType string, info PayloadInfo) bool {
 // only bound secrets validated the payload.
 func ValidatePayload(r *http.Request, secrets [][]byte, boundSecrets []BoundSecret) (payload []byte, bound bool, err error) {
 	// Largely forked from github.ValidatePayload - we can't use this directly to avoid consuming the body.
+	// GitHub signs every delivery with HMAC-SHA256, so the SHA-1 header is
+	// never needed. go-github picks the hash from the signature's prefix, so
+	// a "sha1=" value in this header would otherwise be checked with SHA-1.
 	signature := r.Header.Get(github.SHA256SignatureHeader)
-	if signature == "" {
-		signature = r.Header.Get(github.SHA1SignatureHeader)
+	if !strings.HasPrefix(signature, "sha256=") {
+		return nil, false, fmt.Errorf("missing or malformed %s header", github.SHA256SignatureHeader)
 	}
 	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
