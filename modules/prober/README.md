@@ -134,6 +134,7 @@ No requirements.
 | <a name="input_team"></a> [team](#input\_team) | Team label to apply to resources (replaces deprecated 'squad'). | `string` | n/a | yes |
 | <a name="input_timeout"></a> [timeout](#input\_timeout) | The timeout for the prober in seconds. Supported values 1-60s | `string` | `"60s"` | no |
 | <a name="input_uptime_alert_duration"></a> [uptime\_alert\_duration](#input\_uptime\_alert\_duration) | duration for uptime alert policy. | `string` | `"600s"` | no |
+| <a name="input_uptime_alert_failed_share"></a> [uptime\_alert\_failed\_share](#input\_uptime\_alert\_failed\_share) | When set, the alert fires while the share of failed uptime checks across all<br/>checker locations, over window, is above threshold (between 0 and 1). It<br/>replaces the default condition, more than 2 locations failing at once for<br/>uptime\_alert\_duration, which then does not apply. Use it for a prober whose<br/>every uptime request runs its check: each location then fails on its own,<br/>and a partial outage rarely fails three locations at the same moment.<br/>window is whole seconds ("900s") and at least 3 periods, so each location<br/>has several checks in it and one failure does not decide its share. | <pre>object({<br/>    threshold = number<br/>    window    = optional(string, "900s")<br/>  })</pre> | `null` | no |
 | <a name="input_working_dir"></a> [working\_dir](#input\_working\_dir) | The working directory that contains the importpath. | `string` | n/a | yes |
 
 ## Outputs

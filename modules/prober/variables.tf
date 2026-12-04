@@ -152,6 +152,40 @@ variable "alert_links" {
   }
 }
 
+variable "uptime_alert_failed_share" {
+  type = object({
+    threshold = number
+    window    = optional(string, "900s")
+  })
+  default     = null
+  description = <<-EOT
+    When set, the alert fires while the share of failed uptime checks across all
+    checker locations, over window, is above threshold (between 0 and 1). It
+    replaces the default condition, more than 2 locations failing at once for
+    uptime_alert_duration, which then does not apply. Use it for a prober whose
+    every uptime request runs its check: each location then fails on its own,
+    and a partial outage rarely fails three locations at the same moment.
+    window is whole seconds ("900s") and at least 3 periods, so each location
+    has several checks in it and one failure does not decide its share.
+  EOT
+
+  validation {
+    // A conditional, not ||: logical operators short-circuit only from
+    // Terraform 1.12, and the module supports 1.9.
+    condition     = var.uptime_alert_failed_share == null ? true : (var.uptime_alert_failed_share.threshold > 0 && var.uptime_alert_failed_share.threshold < 1)
+    error_message = "uptime_alert_failed_share.threshold must be between 0 and 1, exclusive."
+  }
+
+  validation {
+    condition = var.uptime_alert_failed_share == null ? true : (
+      can(regex("^[0-9]+s$", var.uptime_alert_failed_share.window)) && can(regex("^[0-9]+s$", var.period)) ? (
+        tonumber(trimsuffix(var.uptime_alert_failed_share.window, "s")) >= 3 * tonumber(trimsuffix(var.period, "s"))
+      ) : false
+    )
+    error_message = "uptime_alert_failed_share.window must be whole seconds, such as \"900s\", and at least 3 times period."
+  }
+}
+
 variable "uptime_alert_duration" {
   type        = string
   default     = "600s"
