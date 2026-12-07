@@ -80,3 +80,8 @@ output "binary_authorization_evaluation_mode" {
   description = "The cluster's Binary Authorization evaluation mode, read from the rendered cluster. Null when binary_authorization_evaluation_mode is unset."
   value       = one(google_container_cluster.this.binary_authorization[*].evaluation_mode)
 }
+
+output "cluster_autoscaling" {
+  description = "The cluster's node auto-provisioning settings (enabled, resource_limits and auto_provisioning_defaults), read from the rendered cluster. Null when neither cluster_autoscaling nor cluster_autoscaling_profile is set."
+  value       = one(google_container_cluster.this.cluster_autoscaling[*])
+}
