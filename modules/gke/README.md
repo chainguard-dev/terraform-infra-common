@@ -87,6 +87,7 @@ No modules.
 | ---- | ----------- |
 | <a name="output_auto_provisioning_network_tags"></a> [auto\_provisioning\_network\_tags](#output\_auto\_provisioning\_network\_tags) | The network tags on auto-provisioned node pools, read from the rendered cluster. Null when auto\_provisioning\_network\_tags is empty. |
 | <a name="output_auto_provisioning_resource_manager_tags"></a> [auto\_provisioning\_resource\_manager\_tags](#output\_auto\_provisioning\_resource\_manager\_tags) | The Resource Manager tags on auto-provisioned node pools, read from the rendered cluster. Null when none are set. |
+| <a name="output_auto_provisioning_shielded_instance_config"></a> [auto\_provisioning\_shielded\_instance\_config](#output\_auto\_provisioning\_shielded\_instance\_config) | The shielded\_instance\_config node auto-provisioning gives the pools it creates, read from the rendered cluster. Null when no auto\_provisioning\_defaults or no shielded\_instance\_config block renders. |
 | <a name="output_binary_authorization_evaluation_mode"></a> [binary\_authorization\_evaluation\_mode](#output\_binary\_authorization\_evaluation\_mode) | The cluster's Binary Authorization evaluation mode, read from the rendered cluster. Null when binary\_authorization\_evaluation\_mode is unset. |
 | <a name="output_cluster_autoscaling"></a> [cluster\_autoscaling](#output\_cluster\_autoscaling) | The cluster's node auto-provisioning settings (enabled, resource\_limits and auto\_provisioning\_defaults), read from the rendered cluster. Null when neither cluster\_autoscaling nor cluster\_autoscaling\_profile is set. |
 | <a name="output_cluster_ca_certificate"></a> [cluster\_ca\_certificate](#output\_cluster\_ca\_certificate) | n/a |
@@ -102,6 +103,7 @@ No modules.
 | <a name="output_logging_components"></a> [logging\_components](#output\_logging\_components) | The components the cluster's logging\_config enables, read from the rendered cluster. Null when logging\_components is unset and GKE's default applies. |
 | <a name="output_master_authorized_networks"></a> [master\_authorized\_networks](#output\_master\_authorized\_networks) | The CIDR blocks the control plane's public IP endpoint accepts, read from the rendered cluster. |
 | <a name="output_monitoring_components"></a> [monitoring\_components](#output\_monitoring\_components) | The components the cluster's monitoring\_config enables, read from the rendered cluster. |
+| <a name="output_node_pool_shielded_instance_configs"></a> [node\_pool\_shielded\_instance\_configs](#output\_node\_pool\_shielded\_instance\_configs) | Each node pool's shielded\_instance\_config, keyed by pool name, read from the rendered node pools. |
 | <a name="output_node_service_account_roles"></a> [node\_service\_account\_roles](#output\_node\_service\_account\_roles) | The project roles granted to the node service account, keyed as in extra\_roles (the module's own keys are gcr, acr, log-writer, metrics-writer and monitoring-viewer). |
 | <a name="output_service_account_email"></a> [service\_account\_email](#output\_service\_account\_email) | n/a |
 <!-- END_TF_DOCS -->

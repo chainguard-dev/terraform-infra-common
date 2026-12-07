@@ -71,6 +71,23 @@ output "monitoring_components" {
   value       = one(google_container_cluster.this.monitoring_config[*].enable_components)
 }
 
+output "auto_provisioning_shielded_instance_config" {
+  description = "The shielded_instance_config node auto-provisioning gives the pools it creates, read from the rendered cluster. Null when no auto_provisioning_defaults or no shielded_instance_config block renders."
+  value = one(flatten([
+    for ca in google_container_cluster.this.cluster_autoscaling : [
+      for d in ca.auto_provisioning_defaults : d.shielded_instance_config
+    ]
+  ]))
+}
+
+output "node_pool_shielded_instance_configs" {
+  description = "Each node pool's shielded_instance_config, keyed by pool name, read from the rendered node pools."
+  value = {
+    for name, pool in google_container_node_pool.pools :
+    name => one(pool.node_config[0].shielded_instance_config)
+  }
+}
+
 output "node_service_account_roles" {
   description = "The project roles granted to the node service account, keyed as in extra_roles (the module's own keys are gcr, acr, log-writer, metrics-writer and monitoring-viewer)."
   value       = { for k, m in google_project_iam_member.cluster : k => m.role }
