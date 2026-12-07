@@ -86,6 +86,11 @@ locals {
       "team"  = p.team
     }
   }
+  # node_resource_manager_tags reaches auto-provisioned pools only with
+  # auto-provisioning on, so a cluster that sets them for its fixed pools alone
+  # plans no change.
+  auto_provisioning_resource_manager_tags = var.cluster_autoscaling ? var.node_resource_manager_tags : {}
+
   pool_node_tags = {
     for name, p in var.pools : name => p.node_resource_manager_tags == null ? var.node_resource_manager_tags : p.node_resource_manager_tags
   }
@@ -249,6 +254,24 @@ resource "google_container_cluster" "this" {
         }
       }
       autoscaling_profile = var.cluster_autoscaling_profile
+    }
+  }
+
+  # Network and Resource Manager tags for every node pool node
+  # auto-provisioning creates, which var.pools can't reach. Omitted when neither
+  # is set, so callers that set neither plan no change, and emptying both then
+  # leaves the last tags on the pools. While either is set, the block holds
+  # both, so emptying one of them clears it (see the variables' descriptions).
+  dynamic "node_pool_auto_config" {
+    for_each = length(var.auto_provisioning_network_tags) == 0 && length(local.auto_provisioning_resource_manager_tags) == 0 ? [] : ["placeholder"]
+    content {
+      resource_manager_tags = length(local.auto_provisioning_resource_manager_tags) == 0 ? null : local.auto_provisioning_resource_manager_tags
+      dynamic "network_tags" {
+        for_each = length(var.auto_provisioning_network_tags) == 0 ? [] : ["placeholder"]
+        content {
+          tags = var.auto_provisioning_network_tags
+        }
+      }
     }
   }
 

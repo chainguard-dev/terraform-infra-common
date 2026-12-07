@@ -85,3 +85,18 @@ output "cluster_autoscaling" {
   description = "The cluster's node auto-provisioning settings (enabled, resource_limits and auto_provisioning_defaults), read from the rendered cluster. Null when neither cluster_autoscaling nor cluster_autoscaling_profile is set."
   value       = one(google_container_cluster.this.cluster_autoscaling[*])
 }
+
+output "auto_provisioning_network_tags" {
+  description = "The network tags on auto-provisioned node pools, read from the rendered cluster. Null when auto_provisioning_network_tags is empty."
+  value       = try(google_container_cluster.this.node_pool_auto_config[0].network_tags[0].tags, null)
+}
+
+output "auto_provisioning_resource_manager_tags" {
+  description = "The Resource Manager tags on auto-provisioned node pools, read from the rendered cluster. Null when none are set."
+  value       = try(google_container_cluster.this.node_pool_auto_config[0].resource_manager_tags, null)
+}
+
+output "cluster_resource_manager_tags" {
+  description = "The Resource Manager tags bound to the cluster, as tagKeys/<id> => tagValues/<id>, read from the bindings."
+  value       = { for k, b in google_tags_location_tag_binding.cluster : k => b.tag_value }
+}

@@ -361,6 +361,13 @@ variable "cluster_autoscaling_provisioning_defaults" {
   description = "Cluster autoscaling provisioning defaults"
 }
 
+variable "auto_provisioning_network_tags" {
+  type        = list(string)
+  default     = []
+  nullable    = false
+  description = "Network tags GKE applies to the nodes of every pool node auto-provisioning creates (node_pool_auto_config.network_tags), such as a tag a firewall rule or route selects. Fixed pools take theirs from var.pools. Empty (the default) sets none. While node_resource_manager_tags reach auto-provisioned pools, emptying this list removes the pools' network tags, and so does setting those Resource Manager tags on a cluster whose network tags were set outside Terraform. With neither set, the block is omitted, so emptying both leaves GKE's last tags on the pools and Terraform plans no change. To remove them then, run gcloud container clusters update --autoprovisioning-network-tags=\"\"."
+}
+
 variable "cluster_autoscaling_profile" {
   type        = string
   default     = null
@@ -543,7 +550,7 @@ variable "resource_manager_tags" {
 }
 
 variable "node_resource_manager_tags" {
-  description = "Resource Manager tags GKE applies to the node VMs of each pool that sets no node_resource_manager_tags of its own, as tagKeys/<id> => tagValues/<id>. A pool's own map replaces this one, and {} sets none on that pool. Distinct from resource_manager_tags, which binds to the cluster only. Empty (the default) sets none."
+  description = "Resource Manager tags GKE applies to the node VMs of each pool that sets no node_resource_manager_tags of its own, as tagKeys/<id> => tagValues/<id>. A pool's own map replaces this one, and {} sets none on that pool. With cluster_autoscaling on, they also go on every pool node auto-provisioning creates after they're set (node_pool_auto_config.resource_manager_tags). Unlike auto_provisioning_network_tags, GKE doesn't add them to auto-provisioned pools that already exist, so those keep their tags until node auto-provisioning replaces them. While auto_provisioning_network_tags is set, emptying this map removes them from those pools. With neither set, emptying both leaves GKE's last tags there. Distinct from resource_manager_tags, which binds to the cluster only. Empty (the default) sets none."
   type        = map(string)
   default     = {}
   nullable    = false
