@@ -100,6 +100,62 @@ run "team_override_changes_only_that_pool" {
   }
 }
 
+run "product_override_changes_only_that_pool" {
+  command = plan
+
+  variables {
+    product = "fixture-product"
+    pools = {
+      held = { product = "other" }
+      none = { product = "" }
+      p    = {}
+    }
+  }
+
+  assert {
+    condition     = google_container_node_pool.pools["held"].node_config[0].resource_labels["product"] == "other"
+    error_message = "a pool's product must set its product label"
+  }
+
+  assert {
+    condition     = !contains(keys(google_container_node_pool.pools["none"].node_config[0].resource_labels), "product")
+    error_message = "product = \"\" must leave the pool with no product label"
+  }
+
+  assert {
+    condition     = google_container_node_pool.pools["p"].node_config[0].resource_labels["product"] == "fixture-product"
+    error_message = "other pools must keep var.product"
+  }
+}
+
+run "product_override_wins_over_labels" {
+  command = plan
+
+  variables {
+    labels = { product = "from-labels" }
+    pools = {
+      held = { product = "other" }
+      none = { product = "" }
+      p    = {}
+    }
+  }
+
+  assert {
+    condition     = google_container_node_pool.pools["held"].node_config[0].resource_labels["product"] == "other"
+    error_message = "a pool's product must replace a product in var.labels"
+  }
+
+  assert {
+    condition     = !contains(keys(google_container_node_pool.pools["none"].node_config[0].resource_labels), "product")
+    error_message = "product = \"\" must clear a product in var.labels"
+  }
+
+  assert {
+    condition     = google_container_node_pool.pools["p"].node_config[0].resource_labels["product"] == "from-labels"
+    error_message = "a pool with no product must keep var.labels' product"
+  }
+}
+
 run "cluster_labels_reach_only_the_cluster" {
   command = plan
 

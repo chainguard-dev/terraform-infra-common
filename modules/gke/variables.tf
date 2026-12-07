@@ -165,6 +165,10 @@ variable "pools" {
     # (the default) uses var.team. Like the tags, changing a pool's labels
     # rolls its nodes.
     team = optional(string, null)
+    # This pool's product resource label, in place of var.product and any
+    # product in var.labels. Null (the default) leaves those; "" sets none.
+    # Like the team, changing it rolls the pool's nodes.
+    product = optional(string, null)
     # Node upgrade strategy. Null (the default) emits no upgrade_settings block,
     # so the pool keeps GKE's default surge upgrade (maxSurge 1, maxUnavailable
     # 0) and existing callers plan no change. strategy is "SURGE" or

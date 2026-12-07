@@ -86,6 +86,19 @@ locals {
       "team"  = p.team
     }
   }
+  # A pool's product applies after var.labels, so it replaces or clears a
+  # product label the caller set module-wide.
+  pool_resource_labels = {
+    for name, p in var.pools : name => {
+      for k, v in merge(
+        local.default_labels,
+        local.pool_squad_labels[name],
+        local.product_label,
+        var.labels,
+        p.product == null || p.product == "" ? {} : { product = p.product },
+      ) : k => v if !(k == "product" && p.product == "")
+    }
+  }
   # node_resource_manager_tags reaches auto-provisioned pools only with
   # auto-provisioning on, so a cluster that sets them for its fixed pools alone
   # plans no change.
@@ -526,7 +539,7 @@ resource "google_container_node_pool" "pools" {
     max_run_duration = each.value.max_run_duration
     labels           = each.value.labels
     tags             = each.value.tags
-    resource_labels  = merge(local.default_labels, local.pool_squad_labels[each.key], local.product_label, var.labels)
+    resource_labels  = local.pool_resource_labels[each.key]
 
     # GKE applies these tags to each node VM. An empty map is null so
     # callers that set none plan no change.
