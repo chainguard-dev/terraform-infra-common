@@ -32,12 +32,23 @@ repos:
       - id: destroyed-symlinks
       - id: fix-byte-order-marker
 
-  # TODO: this repo is deprecated, check other options or remove or create our own
-  - repo: https://github.com/dnephin/pre-commit-golang
-    rev: v0.5.1
+  # gofmt and go mod tidy run as local system hooks; they used to come from
+  # github.com/dnephin/pre-commit-golang, which is archived. go-fmt rewrites
+  # the files it is given and fails if it changed any. go-mod-tidy tidies the
+  # module at the repository root and fails if go.mod or go.sum changed.
+  - repo: local
     hooks:
       - id: go-fmt
+        name: go fmt
+        entry: bash -c 'out=$(gofmt -l -w "$@") || exit 1; [ -z "$out" ] || { printf "%s\n" "$out"; exit 1; }' --
+        language: system
+        files: \.go$
       - id: go-mod-tidy
+        name: go mod tidy
+        entry: bash -c 'go mod tidy || exit 1; git diff --quiet -- go.mod go.sum || { echo "go.mod or go.sum differs, please re-add it to your commit"; exit 1; }'
+        language: system
+        files: \.go$
+        pass_filenames: false
 
   - repo: https://github.com/antonbabenko/pre-commit-terraform
     rev: v1.99.5
