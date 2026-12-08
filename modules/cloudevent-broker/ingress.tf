@@ -53,6 +53,7 @@ module "this" {
   source             = "../regional-go-service"
   observability_role = var.observability_role
   project_id         = var.project_id
+  labels             = var.labels
   name               = local.ingress_name
   regions            = var.regions
   team               = var.team

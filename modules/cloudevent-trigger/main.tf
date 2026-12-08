@@ -97,6 +97,7 @@ resource "google_pubsub_topic" "dead-letter" {
   // the team label. Keep team until that alert switches to squad.
   labels = merge(
     local.default_labels,
+    var.labels,
     { team = var.team },
     var.team == "" ? {} : { squad = var.team },
   )
@@ -121,7 +122,7 @@ resource "google_storage_bucket" "dlq_bucket" {
 
   uniform_bucket_level_access = true
 
-  labels = local.default_labels
+  labels = merge(local.default_labels, var.labels)
 }
 
 // Allow the subscription to publish to the dead letter bucket
@@ -160,7 +161,7 @@ resource "google_pubsub_subscription" "dead-letter-pull-sub" {
   name                       = google_pubsub_topic.dead-letter.name
   topic                      = google_pubsub_topic.dead-letter.name
   message_retention_duration = var.dead_letter_retention
-  labels                     = local.default_labels
+  labels                     = merge(local.default_labels, var.labels)
 
   // Never expire this subscription. Pub/Sub deletes subscriptions with no
   // subscriber activity after the expiration TTL, and nothing pulls from
@@ -197,7 +198,7 @@ resource "google_pubsub_subscription" "dead-letter-pull-sub" {
 resource "google_pubsub_subscription" "this" {
   name   = "${var.name}-${random_string.suffix.result}"
   topic  = var.broker
-  labels = local.default_labels
+  labels = merge(local.default_labels, var.labels)
 
   ack_deadline_seconds = var.ack_deadline_seconds
 

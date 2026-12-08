@@ -168,6 +168,12 @@ variable "team" {
 
 }
 
+variable "labels" {
+  description = "Labels to apply to the trigger resources."
+  type        = map(string)
+  default     = {}
+}
+
 variable "product" {
   description = "Unused: cost attribution comes from Resource Manager tags, not labels. Kept so existing callers still plan."
   type        = string

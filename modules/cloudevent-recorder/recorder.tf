@@ -67,6 +67,7 @@ module "this" {
   team                = var.team
   product             = var.product
   deletion_protection = var.deletion_protection
+  labels              = var.labels
   service_account     = google_service_account.recorder.email
   containers = {
     "recorder" = {
@@ -151,7 +152,8 @@ module "triggers" {
     name   = module.this[0].names[each.value.region]
   }
 
-  team = var.team
+  team   = var.team
+  labels = var.labels
 
   notification_channels = var.notification_channels
 
@@ -177,6 +179,7 @@ module "extra-triggers" {
 
   team    = var.team
   product = var.product
+  labels  = var.labels
 
   notification_channels = var.notification_channels
 
