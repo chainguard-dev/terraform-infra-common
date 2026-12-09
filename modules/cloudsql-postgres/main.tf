@@ -64,10 +64,30 @@ resource "google_sql_database_instance" "this" {
       }
     }
 
+    deletion_protection_enabled = var.api_deletion_protection
+    retain_backups_on_delete    = var.retain_backups_on_delete
+
     backup_configuration {
       enabled                        = var.backup_enabled
       start_time                     = var.backup_start_time
       point_in_time_recovery_enabled = var.enable_point_in_time_recovery
+      transaction_log_retention_days = var.transaction_log_retention_days
+
+      dynamic "backup_retention_settings" {
+        for_each = var.backup_retained_count == null ? [] : [var.backup_retained_count]
+        content {
+          retained_backups = backup_retention_settings.value
+          retention_unit   = "COUNT"
+        }
+      }
+    }
+
+    dynamic "final_backup_config" {
+      for_each = var.final_backup_retention_days == null ? [] : [var.final_backup_retention_days]
+      content {
+        enabled        = true
+        retention_days = final_backup_config.value
+      }
     }
 
     maintenance_window {
@@ -112,6 +132,18 @@ resource "google_sql_database_instance" "this" {
     ignore_changes = [
       settings[0].disk_size
     ]
+
+    # Cloud SQL rejects a retained-backup count that is not above the
+    # transaction log retention. Both settings are computed, so a null input
+    # keeps whatever the instance holds, which the plan cannot see. Requiring
+    # the pair together lets the check compare the two values Cloud SQL will
+    # apply.
+    precondition {
+      condition = (var.backup_retained_count == null) == (var.transaction_log_retention_days == null) && (
+        coalesce(var.backup_retained_count, 1) > coalesce(var.transaction_log_retention_days, 0)
+      )
+      error_message = "Set backup_retained_count and transaction_log_retention_days together, or leave both null, and make backup_retained_count greater than transaction_log_retention_days."
+    }
   }
 }
 

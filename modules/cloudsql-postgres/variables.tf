@@ -171,6 +171,55 @@ variable "backup_start_time" {
   }
 }
 
+variable "backup_retained_count" {
+  description = "Number of automated backups Cloud SQL keeps, 1 to 365. Set it together with transaction_log_retention_days, and above it. Null leaves the instance's current count, which Cloud SQL defaults to 7 on ENTERPRISE and 15 on ENTERPRISE_PLUS."
+  type        = number
+  default     = null
+
+  validation {
+    condition = var.backup_retained_count == null ? true : (
+      floor(var.backup_retained_count) == var.backup_retained_count &&
+      var.backup_retained_count >= 1 && var.backup_retained_count <= 365
+    )
+    error_message = "backup_retained_count must be a whole number from 1 to 365."
+  }
+}
+
+variable "transaction_log_retention_days" {
+  description = "Days of transaction logs kept for point-in-time recovery: 1 to 7 on ENTERPRISE, 1 to 35 on ENTERPRISE_PLUS. Set it together with backup_retained_count, and below it. Null leaves the instance's current value, which Cloud SQL defaults to 7 on ENTERPRISE and 14 on ENTERPRISE_PLUS."
+  type        = number
+  default     = null
+
+  validation {
+    condition = var.transaction_log_retention_days == null ? true : (
+      floor(var.transaction_log_retention_days) == var.transaction_log_retention_days &&
+      var.transaction_log_retention_days >= 1 &&
+      var.transaction_log_retention_days <= (upper(coalesce(var.edition, "ENTERPRISE")) == "ENTERPRISE_PLUS" ? 35 : 7)
+    )
+    error_message = "transaction_log_retention_days must be a whole number from 1 to 7, or to 35 when edition is ENTERPRISE_PLUS."
+  }
+}
+
+variable "retain_backups_on_delete" {
+  description = "When true, Cloud SQL keeps the instance's backups after the instance is deleted. Null leaves it off, and a plan turns off retention enabled outside Terraform."
+  type        = bool
+  default     = null
+}
+
+variable "final_backup_retention_days" {
+  description = "When set, Cloud SQL takes a final backup when the instance is deleted and keeps it this many days, 1 to 365. Null omits the final backup configuration."
+  type        = number
+  default     = null
+
+  validation {
+    condition = var.final_backup_retention_days == null ? true : (
+      floor(var.final_backup_retention_days) == var.final_backup_retention_days &&
+      var.final_backup_retention_days >= 1 && var.final_backup_retention_days <= 365
+    )
+    error_message = "final_backup_retention_days must be a whole number from 1 to 365."
+  }
+}
+
 variable "maintenance_window_day" {
   description = "Day of week for maintenance window (1=Mon … 7=Sun, 0 for unspecified)."
   type        = number
@@ -226,9 +275,15 @@ variable "encryption_key_name" {
 # Lifecycle & Protection
 
 variable "deletion_protection" {
-  description = "Cloud SQL API deletion protection flag. When true, prevents instance deletion via the API."
+  description = "Terraform deletion protection for the primary instance. When true, Terraform refuses to destroy it. It does not stop a delete through the Cloud SQL API or console; see api_deletion_protection."
   type        = bool
   default     = true
+}
+
+variable "api_deletion_protection" {
+  description = "Cloud SQL deletion protection for the primary instance. When true, Cloud SQL refuses every delete, from any client, until it is turned off. Null leaves it off, and a plan turns off protection enabled outside Terraform."
+  type        = bool
+  default     = null
 }
 
 variable "product" {
