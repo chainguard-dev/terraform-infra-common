@@ -38,6 +38,11 @@ run "auth_disabled_stores_nothing" {
     condition     = output.authorized_auth_secret_id == null
     error_message = "an instance without AUTH has no authorized AUTH secret"
   }
+
+  assert {
+    condition     = length(output.auth_secret_accessor_members) == 0
+    error_message = "an instance without AUTH has no AUTH secret readers"
+  }
 }
 
 run "auth_version_is_write_only_and_tracks_the_instance" {
@@ -133,5 +138,30 @@ run "ci_service_accounts_get_no_accessor" {
   assert {
     condition     = contains(module.redis_auth_secret[0].accessor_members, "serviceAccount:fixture@fixture-project.iam.gserviceaccount.com")
     error_message = "the workload's accessor must still be granted"
+  }
+}
+
+# Roots test who reads their AUTH string through this output, so it must report
+# the binding itself, including the viewer and editor clients.
+run "auth_secret_accessor_members_reports_the_binding" {
+  command = plan
+
+  variables {
+    authorized_client_service_accounts        = ["viewer@fixture-project.iam.gserviceaccount.com"]
+    authorized_client_editor_service_accounts = ["editor@fixture-project.iam.gserviceaccount.com"]
+  }
+
+  assert {
+    condition     = output.auth_secret_accessor_members == module.redis_auth_secret[0].accessor_members
+    error_message = "auth_secret_accessor_members must be the AUTH secret's accessor binding"
+  }
+
+  assert {
+    condition = output.auth_secret_accessor_members == toset([
+      "serviceAccount:fixture@fixture-project.iam.gserviceaccount.com",
+      "serviceAccount:viewer@fixture-project.iam.gserviceaccount.com",
+      "serviceAccount:editor@fixture-project.iam.gserviceaccount.com",
+    ])
+    error_message = "the AUTH secret's readers must be the workload's accessor and the viewer and editor clients"
   }
 }
