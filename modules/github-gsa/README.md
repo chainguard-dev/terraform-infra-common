@@ -124,5 +124,6 @@ No modules.
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_email"></a> [email](#output\_email) | n/a |
+| <a name="output_impersonation_members"></a> [impersonation\_members](#output\_impersonation\_members) | The principals allowed to impersonate the service account, as bound on it: the workflows, refs and events it federates. |
 | <a name="output_wildcard_policy_violations"></a> [wildcard\_policy\_violations](#output\_wildcard\_policy\_violations) | Wildcard-policy rules this binding breaks (unjustified-wildcard, glob-refspec, glob-or-ref-pinned-workflow\_ref, ref-pinned-additional-workflow\_ref, stale-justification). Empty when compliant. |
 <!-- END_TF_DOCS -->
