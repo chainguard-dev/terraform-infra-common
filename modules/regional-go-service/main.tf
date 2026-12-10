@@ -91,7 +91,6 @@ module "this" {
   team             = var.team
   product          = var.product
   scaling          = var.scaling
-  regional-scaling = var.regional-scaling
   volumes          = var.volumes
   regional-volumes = var.regional-volumes
   enable_profiler  = var.enable_profiler

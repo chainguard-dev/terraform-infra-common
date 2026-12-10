@@ -94,11 +94,6 @@ output "authorized_auth_secret_id" {
   depends_on = [google_secret_manager_secret_version.auth]
 }
 
-output "auth_secret_accessor_members" {
-  description = "Members of the Redis AUTH secret's roles/secretmanager.secretAccessor binding, empty when AUTH is disabled, so a root can test who reads its AUTH string"
-  value       = var.auth_enabled ? module.redis_auth_secret[0].accessor_members : toset([])
-}
-
 output "auth_enabled" {
   description = "Whether AUTH is enabled for the Redis instance"
   value       = var.auth_enabled

@@ -245,21 +245,6 @@ variable "scaling" {
   default = {}
 }
 
-variable "regional-scaling" {
-  description = "Per-region overrides of scaling, keyed by region name. Each field set here replaces the same field of scaling in that region only; unset fields and regions absent from the map keep scaling. max_instance_request_concurrency is not overridable per region."
-  type = map(object({
-    min_instances         = optional(number)
-    max_instances         = optional(number)
-    service_max_instances = optional(number)
-  }))
-  default = {}
-
-  validation {
-    condition     = alltrue([for r in keys(var.regional-scaling) : contains(keys(var.regions), r)])
-    error_message = "Every regional-scaling key must be a region in regions."
-  }
-}
-
 variable "regional-volumes" {
   description = "The volumes to make available to the containers in the service for mounting."
   type = list(object({

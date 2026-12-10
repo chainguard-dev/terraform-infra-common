@@ -23,12 +23,3 @@ output "service_account_email" {
   value       = google_service_account.this.email
   description = "The email of the delivery service account. Each push to the private service carries an OIDC token for it, so a broker ingress receiving this trigger's pushes records it as the events' ce-actor."
 }
-
-output "dead_letter_alert" {
-  value = var.alert_on_dead_letter ? {
-    display_name = google_monitoring_alert_policy.dead-letter[0].display_name
-    // Read back from the policy, so a test sees what the alert carries.
-    documentation = try(google_monitoring_alert_policy.dead-letter[0].documentation[0].content, "")
-  } : null
-  description = "The dead-letter alert policy's display name and documentation, or null when alert_on_dead_letter is false."
-}

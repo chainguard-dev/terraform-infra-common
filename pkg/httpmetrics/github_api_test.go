@@ -150,7 +150,7 @@ func Test_bucketizeGitHubPath(t *testing.T) {
 		bucket: "/repos/{org}/{repo}/pulls/{number}/update-branch",
 	}, {
 		// GitHub App installation endpoints — used heavily by octo-sts on
-		// every STS token mint.
+		// every STS token mint, previously bucketed as unknown_gh_path.
 		path:   "/app/installations/12345",
 		bucket: "/app/installations/{installation_id}",
 	}, {
