@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -189,6 +190,11 @@ func main() {
 	}
 }
 
+// errOrderingKeyPaused replaces pubsub.ErrPublishingPaused in forward's log.
+// That error quotes the ordering key, which is the event's partitionkey and
+// can be as sensitive as its other attributes.
+var errOrderingKeyPaused = errors.New("publishing for the event's ordering key is paused after an earlier publish failed")
+
 // forward publishes a verified CloudEvent to the broker topic, stamping the
 // authenticated sender's email as the ce-actor extension. The event's
 // partitionkey extension becomes the message ordering key.
@@ -205,7 +211,13 @@ func forward(ctx context.Context, topic *pubsub.Publisher, event cloudevents.Eve
 		if msg.OrderingKey != "" {
 			topic.ResumePublish(msg.OrderingKey)
 		}
-		clog.ErrorContextf(ctx, "failed to forward event: %v\n%v", event, err)
+		// Logging the whole event would copy its data and attributes, which
+		// can be sensitive, into the ingress logs.
+		logged := err
+		if _, paused := errors.AsType[pubsub.ErrPublishingPaused](err); paused {
+			logged = errOrderingKeyPaused
+		}
+		clog.ErrorContext(ctx, "failed to forward event", "id", event.ID(), "type", event.Type(), "error", logged)
 		return cloudevents.NewHTTPResult(http.StatusInternalServerError, err.Error())
 	}
 
