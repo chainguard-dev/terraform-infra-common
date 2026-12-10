@@ -78,6 +78,17 @@ locals {
   total_effective_millicpu                   = sum(concat([0], local.effective_millicpu))
   effective_max_instance_request_concurrency = coalesce(var.scaling.max_instance_request_concurrency, 80)
 
+  // scaling with var.regional-scaling applied, per region. coalesce errors when
+  // every argument is null, hence the try for service_max_instances, which has
+  // no default.
+  scaling = {
+    for r in keys(var.regions) : r => {
+      min_instances         = coalesce(try(var.regional-scaling[r].min_instances, null), var.scaling.min_instances)
+      max_instances         = coalesce(try(var.regional-scaling[r].max_instances, null), var.scaling.max_instances)
+      service_max_instances = try(coalesce(try(var.regional-scaling[r].service_max_instances, null), var.scaling.service_max_instances), null)
+    }
+  }
+
   extra_metrics_ports = toset(flatten([
     for c in values(var.containers) : [
       for e in c.env : e.value
@@ -197,9 +208,9 @@ resource "google_cloud_run_v2_service" "this" {
   // emptyDir volumes) against the regional quota using this combined cap, so
   // services with large volumes must set it to deploy at all.
   dynamic "scaling" {
-    for_each = var.scaling.service_max_instances != null ? [""] : []
+    for_each = local.scaling[each.key].service_max_instances != null ? [""] : []
     content {
-      max_instance_count = var.scaling.service_max_instances
+      max_instance_count = local.scaling[each.key].service_max_instances
     }
   }
 
@@ -215,8 +226,8 @@ resource "google_cloud_run_v2_service" "this" {
 
   template {
     scaling {
-      min_instance_count = var.scaling.min_instances
-      max_instance_count = var.scaling.max_instances
+      min_instance_count = local.scaling[each.key].min_instances
+      max_instance_count = local.scaling[each.key].max_instances
     }
     max_instance_request_concurrency = var.scaling.max_instance_request_concurrency
     execution_environment            = var.execution_environment
