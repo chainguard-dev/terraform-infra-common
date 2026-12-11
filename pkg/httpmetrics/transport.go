@@ -209,7 +209,7 @@ func WrapTransport(t http.RoundTripper, opts ...TransportOption) http.RoundTripp
 				instrumentGitHubRateLimits(
 					instrumentDockerHubRateLimit(
 						otelhttp.NewTransport(
-							newPreserveTraceparentTransport(t),
+							redactSpanURL(newPreserveTraceparentTransport(t)),
 							otelOpts...,
 						),
 					),
