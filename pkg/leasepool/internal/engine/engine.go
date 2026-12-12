@@ -202,6 +202,12 @@ func (l *lease) Release(ctx context.Context) error {
 			l.releaseErr = err
 			return
 		}
+		// The drain timer can fire at the caller's deadline before the
+		// caller's timer callback sets ctx.Err().
+		if deadline, ok := ctx.Deadline(); ok && !time.Now().Before(deadline) {
+			l.releaseErr = context.DeadlineExceeded
+			return
+		}
 		// Draining must not consume the tombstone's independent I/O budget.
 		cleanup, cancelCleanup := context.WithTimeout(ctx, l.pool.cfg.AcquireTimeout)
 		defer cancelCleanup()

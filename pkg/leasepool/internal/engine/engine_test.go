@@ -359,26 +359,40 @@ func (s *stalledRenewalStore) Write(ctx context.Context, name string, rec Record
 	return s.faultStore.Write(ctx, name, rec, gen)
 }
 
+// delayedCancelContext models the interval between a deadline and the
+// timer callback that closes Done and sets Err.
+type delayedCancelContext struct {
+	context.Context
+	deadline time.Time
+}
+
+func (c delayedCancelContext) Deadline() (time.Time, bool) { return c.deadline, true }
+
 func TestReleaseRenewalBudgets(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                       string
-		run, commit                bool
+		commit                     bool
+		callerTimeout, deliveryLag time.Duration
 		delay, budget, wantElapsed time.Duration
 		want                       error
 	}{
-		{name: "caller deadline", wantElapsed: 5 * time.Second, want: context.DeadlineExceeded},
-		{name: "Run stalled before commit", run: true, wantElapsed: 5 * time.Second},
-		{name: "Run ambiguous commit", run: true, commit: true, wantElapsed: 5 * time.Second, want: leasepool.ErrLost},
-		{name: "Run confirmed slow renewal", run: true, delay: 6 * time.Second, budget: 10 * time.Second, wantElapsed: 6 * time.Second},
+		{name: "caller deadline", callerTimeout: 5 * time.Second, wantElapsed: 5 * time.Second, want: context.DeadlineExceeded},
+		{name: "caller cancellation pending", callerTimeout: 5 * time.Second, deliveryLag: time.Second, wantElapsed: 5 * time.Second, want: context.DeadlineExceeded},
+		{name: "caller budget remaining", callerTimeout: 6 * time.Second, wantElapsed: 5 * time.Second},
+		{name: "Run stalled before commit", wantElapsed: 5 * time.Second},
+		{name: "Run ambiguous commit", commit: true, wantElapsed: 5 * time.Second, want: leasepool.ErrLost},
+		{name: "Run confirmed slow renewal", delay: 6 * time.Second, budget: 10 * time.Second, wantElapsed: 6 * time.Second},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			synctest.Test(t, func(t *testing.T) {
 				p, err := New(&stalledRenewalStore{delay: tc.delay, commit: tc.commit}, leasepool.Config{AcquireTimeout: tc.budget})
 				if err != nil {
 					t.Fatal(err)
 				}
 				var start time.Time
-				if tc.run {
+				if tc.callerTimeout == 0 {
 					err = leasepool.Run(t.Context(), p, "pool", func(context.Context) error {
 						time.Sleep(10 * time.Second)
 						synctest.Wait()
@@ -394,8 +408,11 @@ func TestReleaseRenewalBudgets(t *testing.T) {
 					time.Sleep(10 * time.Second)
 					synctest.Wait()
 					start = time.Now()
-					ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+					ctx, cancel := context.WithTimeout(t.Context(), tc.callerTimeout+tc.deliveryLag)
 					defer cancel()
+					if tc.deliveryLag > 0 {
+						ctx = delayedCancelContext{Context: ctx, deadline: start.Add(tc.callerTimeout)}
+					}
 					err = l.Release(ctx)
 				}
 				if !errors.Is(err, tc.want) {
