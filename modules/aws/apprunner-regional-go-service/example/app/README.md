@@ -19,7 +19,6 @@ JSON response with service information:
 {
   "message": "Hello from AWS App Runner! 🚀",
   "region": "us-east-1",
-  "region_name": "US East (N. Virginia)",
   "environment": "production",
   "hostname": "abc123def",
   "timestamp": "2025-01-09T10:00:00Z",
@@ -53,10 +52,10 @@ Detailed information about the running service:
 {
   "version": "1.0.0",
   "region": "us-east-1",
-  "region_name": "US East (N. Virginia)",
   "environment": "production",
   "hostname": "abc123def",
   "uptime": "2h30m15s",
+  "go_version": "",
   "started_at": "2025-01-09T07:30:00Z",
   "has_database_url": true,
   "has_api_key": true
@@ -75,7 +74,6 @@ The application reads these environment variables:
 
 ### Optional
 - `AWS_REGION` or `AWS_DEFAULT_REGION` - AWS region (auto-set by App Runner)
-- `REGION_NAME` - Human-readable region name
 - `ENVIRONMENT` - Environment name (e.g., production, staging)
 - `LOG_LEVEL` - Logging level (default: info)
 - `VERSION` - Application version (default: 1.0.0)
