@@ -24,6 +24,11 @@ output "service_account_email" {
   description = "The email of the delivery service account. Each push to the private service carries an OIDC token for it, so a broker ingress receiving this trigger's pushes records it as the events' ce-actor."
 }
 
+output "dead-letter-retention" {
+  value       = google_pubsub_subscription.dead-letter-pull-sub.message_retention_duration
+  description = "How long the dead-letter subscription keeps an event that nothing has pulled. Dead-lettered events are only replayable within this window."
+}
+
 output "dead_letter_alert" {
   value = var.alert_on_dead_letter ? {
     display_name = google_monitoring_alert_policy.dead-letter[0].display_name

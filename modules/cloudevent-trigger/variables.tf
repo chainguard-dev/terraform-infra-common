@@ -120,8 +120,8 @@ variable "dead_letter_retention" {
   default     = "86400s"
 
   validation {
-    condition     = can(regex("^[0-9]+s$", var.dead_letter_retention)) && try(tonumber(trimsuffix(var.dead_letter_retention, "s")) >= 600 && tonumber(trimsuffix(var.dead_letter_retention, "s")) <= 604800, false)
-    error_message = "Pub/Sub accepts a retention of 600s to 604800s (10 minutes to 7 days)."
+    condition     = can(regex("^[0-9]+s$", var.dead_letter_retention)) && try(tonumber(trimsuffix(var.dead_letter_retention, "s")) >= 600 && tonumber(trimsuffix(var.dead_letter_retention, "s")) <= 2678400, false)
+    error_message = "Pub/Sub accepts a retention of 600s to 2678400s (10 minutes to 31 days)."
   }
 }
 

@@ -45,11 +45,11 @@ run "retention_is_configurable" {
   command = plan
 
   variables {
-    dead_letter_retention = "604800s"
+    dead_letter_retention = "2678400s"
   }
 
   assert {
-    condition     = google_pubsub_subscription.dead-letter-pull-sub.message_retention_duration == "604800s"
+    condition     = google_pubsub_subscription.dead-letter-pull-sub.message_retention_duration == "2678400s"
     error_message = "dead_letter_retention must set the dead-letter subscription's retention"
   }
 }
@@ -58,7 +58,7 @@ run "retention_above_pubsub_max_is_refused" {
   command = plan
 
   variables {
-    dead_letter_retention = "604801s"
+    dead_letter_retention = "2678401s"
   }
 
   expect_failures = [var.dead_letter_retention]
