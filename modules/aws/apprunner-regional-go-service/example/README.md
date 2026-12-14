@@ -30,7 +30,7 @@ This is a complete, production-ready example showing how to use the `aws/apprunn
 
 5. **Configurable Options**
    - Region selection via variable (default: us-east-1)
-   - Observability toggle (default: false)
+   - Observability toggle (default: true)
    - Health checks
    - Auto-scaling
    - Resource allocation (CPU/Memory)
@@ -38,7 +38,7 @@ This is a complete, production-ready example showing how to use the `aws/apprunn
 ## Prerequisites
 
 1. **AWS Account** with appropriate permissions
-2. **Terraform** >= 1.12
+2. **Terraform** >= 1.9
 3. **AWS CLI** configured with credentials
 4. **Go application** ready to deploy
 
