@@ -162,6 +162,10 @@
       "type": "STRING"
      },
      {
+      "name": "draft",
+      "type": "BOOLEAN"
+     },
+     {
       "name": "title",
       "type": "STRING"
      },

@@ -69,6 +69,7 @@ type Label struct {
 type PullRequest struct {
 	Number bigquery.NullInt64  `json:"number" bigquery:"number"`
 	State  bigquery.NullString `json:"state" bigquery:"state"`
+	Draft  bigquery.NullBool   `json:"draft" bigquery:"draft"`
 	Title  bigquery.NullString `json:"title" bigquery:"title"`
 
 	Base PullRequestBranch `json:"base" bigquery:"base"`

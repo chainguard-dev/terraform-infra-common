@@ -138,6 +138,10 @@
           "type": "STRING"
          },
          {
+          "name": "draft",
+          "type": "BOOLEAN"
+         },
+         {
           "name": "title",
           "type": "STRING"
          },
@@ -344,6 +348,10 @@
        {
         "name": "state",
         "type": "STRING"
+       },
+       {
+        "name": "draft",
+        "type": "BOOLEAN"
        },
        {
         "name": "title",
