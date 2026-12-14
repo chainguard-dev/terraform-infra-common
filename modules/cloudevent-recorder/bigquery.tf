@@ -74,6 +74,23 @@ resource "google_bigquery_table_iam_binding" "import-writes-to-tables" {
   table_id   = google_bigquery_table.types[each.key].table_id
   role       = each.value.append_only ? google_project_iam_custom_role.append-only-import[0].id : "roles/bigquery.admin"
   members    = ["serviceAccount:${google_service_account.import-identity.email}"]
+
+  // A replaced table keeps its table_id, so nothing in this binding's
+  // arguments changes, and without this trigger the new table has no grant
+  // until the next apply. creation_time changes only when the table is
+  // recreated, so an in-place schema change leaves the binding alone. A
+  // reference to the whole table would also replace the binding on every
+  // in-place update.
+  //
+  // Terraform destroys this binding before the table it depends on. On a
+  // protected table the table's destroy then fails, and the import identity
+  // has no grant on it until a later apply succeeds. So a replace needs
+  // deletion_protection = false applied first, in a separate apply (see the
+  // README). create_before_destroy here would spread to the table, whose
+  // replacement would then collide on the same table_id.
+  lifecycle {
+    replace_triggered_by = [google_bigquery_table.types[each.key].creation_time]
+  }
 }
 
 // The BigQuery Data Transfer Service jobs are the only things that should

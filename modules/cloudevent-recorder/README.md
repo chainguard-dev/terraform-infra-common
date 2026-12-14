@@ -76,6 +76,30 @@ module "foo-emits-events" {
   ...
 }
 ```
+
+## Changing a table's schema
+
+Some schema changes replace the table instead of changing it in place, such as
+one that drops a column and adds another, or one that adds a `REQUIRED` column.
+The import identity's grant on the table is replaced in the same apply.
+
+Tables are protected by default: `deletion_protection` defaults to `true`, and
+`append_only` forces it on. The provider reads `deletion_protection` from the
+prior state when it destroys a table, so turning protection off and replacing
+the table cannot happen in one apply. To replace a protected table:
+
+1. Set the type's `deletion_protection = false`, and apply. An `append_only`
+   type cannot set it, so it has to drop `append_only` in the same step.
+2. Apply the schema change.
+3. Restore the type's protection settings, and apply.
+
+If the schema change is applied while the table is still protected, the apply
+fails at the table's destroy, after it has removed the import identity's grant
+on that table, and the transfer job cannot load into the table. Every apply
+that still carries the schema change fails the same way, including one that
+also turns protection off. To recover, revert the schema change and apply
+step 1, which restores the grant.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
