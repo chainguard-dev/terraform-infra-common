@@ -62,16 +62,25 @@ workflow_ref           = ".github/workflows/provision.yaml"
 wildcard_justification = "#123: dispatch-only provisioner; pinned callers in additional_federations"
 ```
 
-Today a missing justification is a plan-time warning (a failed `check`
-block); it will become a hard validation error. Glob values such as
+Terraform checks only that the justification is not blank, so `"pending"`
+passes it. Reviewers check that it gives a real reason and a tracking issue.
+
+A wildcard without a justification fails the plan. So do glob values such as
 `refs/heads/*` or `.github/workflows/*.yaml`, and a `workflow_ref` with an
-`@ref` suffix, never federate: the provider matches these attributes
-literally and strips `@ref` from the token. They warn now and will be
-rejected. Put the ref in `refspec` instead. The `@ref` rule covers each
-`additional_federations` entry too; a glob there is already rejected by the
-variable's validation. A justification on a binding with no wildcard also
-warns, so it is removed once the wildcard is gone. The
-`wildcard_policy_violations` output lists the rules a binding breaks.
+`@ref` suffix, which never federate: the provider matches these attributes
+literally and strips `@ref` from the token. Put the ref in `refspec` instead.
+The `@ref` rule covers each `additional_federations` entry too. A
+justification on a binding with no wildcard also fails, so it is removed once
+the wildcard is gone. The `wildcard_policy_violations` output is always
+empty, since the plan fails on any rule it would name; it is kept for
+callers that read it.
+
+The plan must be able to decide every rule, so `refspec`, `workflow_ref`,
+`wildcard_justification` and each `additional_federations` entry must be
+known at plan. A value known only at apply, such as a resource attribute,
+fails the plan with "Invalid count argument" on
+`terraform_data.wildcard_policy`, instead of leaving the rule to apply after
+the binding is planned.
 
 `notification_channels` is deprecated and has no effect.
 
@@ -88,6 +97,7 @@ warns, so it is removed once the wildcard is gone. The
 | Name | Version |
 | ---- | ------- |
 | <a name="provider_google"></a> [google](#provider\_google) | >= 8.7.0 |
+| <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 
 ## Modules
 
@@ -99,6 +109,7 @@ No modules.
 | ---- | ---- |
 | [google_service_account.this](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account) | resource |
 | [google_service_account_iam_binding.allow-impersonation](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/service_account_iam_binding) | resource |
+| [terraform_data.wildcard_policy](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 
 ## Inputs
 
@@ -116,7 +127,7 @@ No modules.
 | <a name="input_refspec"></a> [refspec](#input\_refspec) | The refspec to allow to federate with this identity. | `string` | n/a | yes |
 | <a name="input_repository"></a> [repository](#input\_repository) | The name of the repository to allow to assume this identity. | `string` | n/a | yes |
 | <a name="input_wif-pool"></a> [wif-pool](#input\_wif-pool) | The name of the Workload Identity Federation pool. | `string` | n/a | yes |
-| <a name="input_wildcard_justification"></a> [wildcard\_justification](#input\_wildcard\_justification) | Why this identity needs refspec = "*" or workflow\_ref = "*", with a tracking issue (e.g. "#123: dispatch-only provisioner; pinned callers in additional\_federations"). Required whenever either field is "*". Today a missing justification is a plan-time warning; it will become a hard validation error. | `string` | `""` | no |
+| <a name="input_wildcard_justification"></a> [wildcard\_justification](#input\_wildcard\_justification) | Why this identity needs refspec = "*" or workflow\_ref = "*", with a tracking issue (e.g. "#123: dispatch-only provisioner; pinned callers in additional\_federations"). Required whenever either field is "*", and must be empty otherwise. | `string` | `""` | no |
 | <a name="input_workflow_ref"></a> [workflow\_ref](#input\_workflow\_ref) | The workflow to allow to federate with this identity (e.g. .github/workflows/deploy.yaml). | `string` | n/a | yes |
 
 ## Outputs
@@ -125,5 +136,5 @@ No modules.
 | ---- | ----------- |
 | <a name="output_email"></a> [email](#output\_email) | n/a |
 | <a name="output_impersonation_members"></a> [impersonation\_members](#output\_impersonation\_members) | The principals allowed to impersonate the service account, as bound on it: the workflows, refs and events it federates. |
-| <a name="output_wildcard_policy_violations"></a> [wildcard\_policy\_violations](#output\_wildcard\_policy\_violations) | Wildcard-policy rules this binding breaks (unjustified-wildcard, glob-refspec, glob-or-ref-pinned-workflow\_ref, ref-pinned-additional-workflow\_ref, stale-justification). Empty when compliant. |
+| <a name="output_wildcard_policy_violations"></a> [wildcard\_policy\_violations](#output\_wildcard\_policy\_violations) | Wildcard-policy rules this binding breaks (unjustified-wildcard, glob-refspec, glob-or-ref-pinned-workflow\_ref, ref-pinned-additional-workflow\_ref, stale-justification). Always empty: the variable validations reject each of these at plan. |
 <!-- END_TF_DOCS -->

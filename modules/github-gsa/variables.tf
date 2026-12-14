@@ -20,9 +20,17 @@ variable "repository" {
 variable "refspec" {
   description = "The refspec to allow to federate with this identity."
   type        = string
+  # Each validation here has a copy in main.tf's local.wildcard_policy_rules;
+  # change both.
   validation {
     condition     = var.refspec == "*" || var.refspec == "pull_request" || var.refspec == "pull_request_target" || var.refspec == "version_tags" || startswith(var.refspec, "refs/")
     error_message = "Expected '*', 'pull_request', 'pull_request_target', 'version_tags' or a refspec of the form 'refs/heads/main', but got '${var.refspec}'."
+  }
+  # The WIF provider matches attribute.exact literally, so a glob never
+  # federates.
+  validation {
+    condition     = var.refspec == "*" || !strcontains(var.refspec, "*")
+    error_message = "refspec = '${var.refspec}' is a glob, which never federates: the WIF provider matches attribute.exact literally. Use '*' with a wildcard_justification, or a concrete ref."
   }
 }
 variable "audit_refspec" {
@@ -34,9 +42,17 @@ variable "audit_refspec" {
 variable "workflow_ref" {
   description = "The workflow to allow to federate with this identity (e.g. .github/workflows/deploy.yaml)."
   type        = string
+  # Each validation here has a copy in main.tf's local.wildcard_policy_rules;
+  # change both.
   validation {
     condition     = var.workflow_ref == "*" || startswith(var.workflow_ref, ".github/workflows/")
     error_message = "Expected '*' or a path of the form '.github/workflows/foo.yaml', but got '${var.workflow_ref}'."
+  }
+  # github-wif-provider's attribute mappings strip '@ref' from the token's
+  # workflow_ref, so an '@ref' suffix or a glob never matches.
+  validation {
+    condition     = var.workflow_ref == "*" || (!strcontains(var.workflow_ref, "*") && !strcontains(var.workflow_ref, "@"))
+    error_message = "workflow_ref = '${var.workflow_ref}' never matches: the WIF provider strips '@ref' from the token's workflow_ref, and globs are not expanded. Use a plain .github/workflows/ path and put the ref in refspec."
   }
 }
 
@@ -53,10 +69,26 @@ variable "disabled" {
 }
 
 variable "wildcard_justification" {
-  description = "Why this identity needs refspec = \"*\" or workflow_ref = \"*\", with a tracking issue (e.g. \"#123: dispatch-only provisioner; pinned callers in additional_federations\"). Required whenever either field is \"*\". Today a missing justification is a plan-time warning; it will become a hard validation error."
+  description = "Why this identity needs refspec = \"*\" or workflow_ref = \"*\", with a tracking issue (e.g. \"#123: dispatch-only provisioner; pinned callers in additional_federations\"). Required whenever either field is \"*\", and must be empty otherwise."
   type        = string
   default     = ""
   nullable    = false
+
+  # Each validation here has a copy in main.tf's local.wildcard_policy_rules;
+  # change both.
+
+  # A wildcard lets anyone who can push a branch or add a workflow run as this
+  # identity, so it is an exception with a recorded reason.
+  validation {
+    condition     = !(var.refspec == "*" || var.workflow_ref == "*") || trimspace(var.wildcard_justification) != ""
+    error_message = "This identity federates with a wildcard (refspec = '${var.refspec}', workflow_ref = '${var.workflow_ref}') but has no wildcard_justification. Set it to the reason and a tracking issue, or pin refspec and workflow_ref."
+  }
+
+  # A justification outliving its wildcard would read as a live exception.
+  validation {
+    condition     = var.refspec == "*" || var.workflow_ref == "*" || trimspace(var.wildcard_justification) == ""
+    error_message = "wildcard_justification is set, but neither refspec nor workflow_ref is '*'. Remove it now that the wildcard is gone."
+  }
 }
 
 variable "notification_channels" {
@@ -74,6 +106,8 @@ variable "additional_federations" {
   default  = []
   nullable = false
 
+  # Each validation here has a copy in main.tf's local.wildcard_policy_rules;
+  # change both.
   validation {
     condition = alltrue([
       for federation in var.additional_federations : try(
@@ -85,6 +119,11 @@ variable "additional_federations" {
       )
     ])
     error_message = "Additional federations require a concrete refs/ refspec or a named pull_request, pull_request_target, or version_tags selector, and a .github/workflows/ path; neither field may contain '*'."
+  }
+
+  validation {
+    condition     = !anytrue([for f in var.additional_federations : strcontains(f.workflow_ref, "@")])
+    error_message = "additional_federations workflow_ref(s) ${jsonencode([for f in var.additional_federations : f.workflow_ref if strcontains(f.workflow_ref, "@")])} carry an '@ref' suffix, which never matches: the WIF provider strips '@ref' from the token's workflow_ref. Use a plain .github/workflows/ path and put the ref in refspec."
   }
 }
 

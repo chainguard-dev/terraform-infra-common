@@ -8,6 +8,6 @@ output "impersonation_members" {
 }
 
 output "wildcard_policy_violations" {
-  description = "Wildcard-policy rules this binding breaks (unjustified-wildcard, glob-refspec, glob-or-ref-pinned-workflow_ref, ref-pinned-additional-workflow_ref, stale-justification). Empty when compliant."
+  description = "Wildcard-policy rules this binding breaks (unjustified-wildcard, glob-refspec, glob-or-ref-pinned-workflow_ref, ref-pinned-additional-workflow_ref, stale-justification). Always empty: the variable validations reject each of these at plan."
   value       = local.wildcard_policy_violations
 }

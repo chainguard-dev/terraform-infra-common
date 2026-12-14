@@ -1,8 +1,8 @@
 # Copyright 2026 Chainguard, Inc.
 # SPDX-License-Identifier: Apache-2.0
 #
-# Wildcard policy. These rules currently ship as check blocks,
-# which only warn, so the rejected shapes use expect_failures on the check.
+# Wildcard policy. These rules are variable validations, so each rejected shape
+# expects the validation of the variable it breaks to fail the plan.
 
 mock_provider "google" {}
 
@@ -23,6 +23,11 @@ run "pinned_branch_and_workflow" {
   assert {
     condition     = length(output.wildcard_policy_violations) == 0
     error_message = "expected no wildcard policy violations"
+  }
+
+  assert {
+    condition     = length(terraform_data.wildcard_policy) == 0
+    error_message = "a pinned identity needs no wildcard policy resource"
   }
 }
 
@@ -90,6 +95,13 @@ run "justified_any_ref" {
     condition     = length(output.wildcard_policy_violations) == 0
     error_message = "expected no wildcard policy violations"
   }
+
+  # The binding depends on this resource, which is what keeps the justification
+  # on a targeted plan's path and fails one unknown at plan; see main.tf.
+  assert {
+    condition     = length(terraform_data.wildcard_policy) == 1
+    error_message = "a wildcard identity must plan its wildcard policy resource"
+  }
 }
 
 run "justified_any_workflow" {
@@ -156,12 +168,7 @@ run "unjustified_any_ref" {
     refspec = "*"
   }
 
-  expect_failures = [check.wildcard_justified]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "unjustified-wildcard")
-    error_message = "expected unjustified-wildcard in wildcard_policy_violations"
-  }
+  expect_failures = [var.wildcard_justification]
 }
 
 run "unjustified_any_workflow" {
@@ -171,12 +178,23 @@ run "unjustified_any_workflow" {
     workflow_ref = "*"
   }
 
-  expect_failures = [check.wildcard_justified]
+  expect_failures = [var.wildcard_justification]
+}
 
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "unjustified-wildcard")
-    error_message = "expected unjustified-wildcard in wildcard_policy_violations"
+# A plan targeting only the binding must still fail. This run fails if the
+# binding's depends_on on terraform_data.wildcard_policy is removed.
+run "targeted_binding_unjustified_any_ref" {
+  command = plan
+
+  plan_options {
+    target = [google_service_account_iam_binding.allow-impersonation]
   }
+
+  variables {
+    refspec = "*"
+  }
+
+  expect_failures = [var.wildcard_justification]
 }
 
 run "whitespace_justification_is_unjustified" {
@@ -187,12 +205,7 @@ run "whitespace_justification_is_unjustified" {
     wildcard_justification = " \t "
   }
 
-  expect_failures = [check.wildcard_justified]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "unjustified-wildcard")
-    error_message = "expected unjustified-wildcard in wildcard_policy_violations"
-  }
+  expect_failures = [var.wildcard_justification]
 }
 
 run "glob_refspec" {
@@ -202,12 +215,7 @@ run "glob_refspec" {
     refspec = "refs/heads/*"
   }
 
-  expect_failures = [check.refspec_not_glob]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "glob-refspec")
-    error_message = "expected glob-refspec in wildcard_policy_violations"
-  }
+  expect_failures = [var.refspec]
 }
 
 run "ref_pinned_workflow_ref" {
@@ -217,12 +225,7 @@ run "ref_pinned_workflow_ref" {
     workflow_ref = ".github/workflows/x.yaml@refs/heads/main"
   }
 
-  expect_failures = [check.workflow_ref_not_glob_or_ref_pinned]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "glob-or-ref-pinned-workflow_ref")
-    error_message = "expected glob-or-ref-pinned-workflow_ref in wildcard_policy_violations"
-  }
+  expect_failures = [var.workflow_ref]
 }
 
 run "ref_pinned_additional_workflow_ref" {
@@ -235,12 +238,7 @@ run "ref_pinned_additional_workflow_ref" {
     }]
   }
 
-  expect_failures = [check.additional_workflow_refs_not_ref_pinned]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "ref-pinned-additional-workflow_ref")
-    error_message = "expected ref-pinned-additional-workflow_ref in wildcard_policy_violations"
-  }
+  expect_failures = [var.additional_federations]
 }
 
 run "plain_additional_workflow_ref_is_compliant" {
@@ -266,12 +264,7 @@ run "glob_workflow_ref" {
     workflow_ref = ".github/workflows/*.yaml"
   }
 
-  expect_failures = [check.workflow_ref_not_glob_or_ref_pinned]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "glob-or-ref-pinned-workflow_ref")
-    error_message = "expected glob-or-ref-pinned-workflow_ref in wildcard_policy_violations"
-  }
+  expect_failures = [var.workflow_ref]
 }
 
 run "stale_justification" {
@@ -281,30 +274,7 @@ run "stale_justification" {
     wildcard_justification = "#0: fixture"
   }
 
-  expect_failures = [check.wildcard_justification_not_stale]
-
-  assert {
-    condition     = contains(output.wildcard_policy_violations, "stale-justification")
-    error_message = "expected stale-justification in wildcard_policy_violations"
-  }
-}
-
-# The checks must not change what the binding grants: a justified or
-# unjustified wildcard renders the same member string it did before the
-# wildcard checks were added.
-run "members_unchanged_for_any_ref" {
-  command = plan
-
-  variables {
-    refspec = "*"
-  }
-
-  expect_failures = [check.wildcard_justified]
-
-  assert {
-    condition     = google_service_account_iam_binding.allow-impersonation.members == toset(["principalSet://iam.googleapis.com/projects/123/locations/global/workloadIdentityPools/fixture/attribute.exactanyref/chainguard-dev/fixture|chainguard-dev/fixture/.github/workflows/x.yaml"])
-    error_message = "the primary member string changed"
-  }
+  expect_failures = [var.wildcard_justification]
 }
 
 run "members_unchanged_for_justified_any_ref" {

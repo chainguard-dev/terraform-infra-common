@@ -147,7 +147,6 @@ No modules.
 
 | Name | Description |
 | ---- | ----------- |
-| <a name="output_access_binding_etag"></a> [access\_binding\_etag](#output\_access\_binding\_etag) | The etag of the IAM binding that lets the service account read the secret. Reference it to order a consumer after that access exists. |
 | <a name="output_secret_id"></a> [secret\_id](#output\_secret\_id) | The ID of the secret. |
 | <a name="output_secret_version_id"></a> [secret\_version\_id](#output\_secret\_version\_id) | The ID of the secret version. |
 | <a name="output_version"></a> [version](#output\_version) | The secret version. |

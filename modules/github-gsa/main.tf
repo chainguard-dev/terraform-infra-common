@@ -157,6 +157,11 @@ resource "google_service_account_iam_binding" "allow-impersonation" {
     "principalSet://iam.googleapis.com/${var.wif-pool}/${local.attribute-match}",
   ], local.additional_members)
 
+  # The binding grants the wildcard, so it must not plan before the policy
+  # check: -target on the binding keeps this dependency, where it would prune
+  # the variable's validation.
+  depends_on = [terraform_data.wildcard_policy]
+
   lifecycle {
     precondition {
       condition     = !var.also_pull_request_target || (var.refspec == "refs/heads/main" && var.workflow_ref != "*")
@@ -173,13 +178,45 @@ resource "google_service_account_iam_binding" "allow-impersonation" {
   }
 }
 
-// Wildcard policy. These check blocks only warn: a failed check is
-// reported on plan and apply but never fails the run, so existing callers keep
-// planning with zero diff. They will be promoted to variable validations once
-// every remaining wildcard carries a justification.
+// The wildcard policy. A validation fails the plan on a rule known to break,
+// but defers one it can't decide to apply; terraform_data.wildcard_policy
+// fails the plan on that one instead.
 locals {
   wildcard_in_use = var.refspec == "*" || var.workflow_ref == "*"
 
+  # Each rule is the condition of a validation in variables.tf, and the two
+  # must stay in step: a validation must name its own variable, so it can't
+  # read these.
+  wildcard_policy_rules = {
+    refspec_shape                       = var.refspec == "*" || var.refspec == "pull_request" || var.refspec == "pull_request_target" || var.refspec == "version_tags" || startswith(var.refspec, "refs/")
+    refspec_not_glob                    = var.refspec == "*" || !strcontains(var.refspec, "*")
+    workflow_ref_shape                  = var.workflow_ref == "*" || startswith(var.workflow_ref, ".github/workflows/")
+    workflow_ref_not_glob_or_ref_pinned = var.workflow_ref == "*" || (!strcontains(var.workflow_ref, "*") && !strcontains(var.workflow_ref, "@"))
+    wildcard_justified                  = !local.wildcard_in_use || trimspace(var.wildcard_justification) != ""
+    justification_not_stale             = local.wildcard_in_use || trimspace(var.wildcard_justification) == ""
+    additional_federations_shape = alltrue([
+      for federation in var.additional_federations : try(
+        (contains(["pull_request", "pull_request_target", "version_tags"], federation.refspec) || startswith(federation.refspec, "refs/")) &&
+        length(regexall("\\*", federation.refspec)) == 0 &&
+        startswith(federation.workflow_ref, ".github/workflows/") &&
+        length(regexall("\\*", federation.workflow_ref)) == 0,
+        false
+      )
+    ])
+    additional_workflow_refs_not_ref_pinned = !anytrue([for f in var.additional_federations : strcontains(f.workflow_ref, "@")])
+  }
+
+  # The names of the rules that hold, plus wildcard_in_use while a wildcard
+  # is. A for expression with an unknown if clause is unknown as a whole, so
+  # this stays unknown until every rule is known. ||, && and alltrue don't:
+  # a known operand settles them without the others, as a known "*" refspec
+  # settles wildcard_in_use while workflow_ref is unknown.
+  wildcard_policy_holds = [
+    for name, holds in merge(local.wildcard_policy_rules, { wildcard_in_use = local.wildcard_in_use }) : name if holds
+  ]
+
+  # Always empty, because the validations reject every rule it names; the
+  # output is kept for callers that read it.
   wildcard_policy_violations = compact([
     local.wildcard_in_use && trimspace(var.wildcard_justification) == "" ? "unjustified-wildcard" : "",
     var.refspec != "*" && strcontains(var.refspec, "*") ? "glob-refspec" : "",
@@ -189,39 +226,12 @@ locals {
   ])
 }
 
-check "wildcard_justified" {
-  assert {
-    condition     = !local.wildcard_in_use || trimspace(var.wildcard_justification) != ""
-    error_message = "Service account '${var.name}' federates ${var.repository} with a wildcard (refspec = '${var.refspec}', workflow_ref = '${var.workflow_ref}') but has no wildcard_justification. This will become a hard error: set wildcard_justification to the reason and a tracking issue, or pin the binding to a concrete refspec and workflow_ref."
-  }
-}
-
-check "refspec_not_glob" {
-  assert {
-    condition     = var.refspec == "*" || !strcontains(var.refspec, "*")
-    error_message = "Service account '${var.name}' has refspec = '${var.refspec}'. The WIF provider matches attribute.exact literally, so a glob refspec never federates; it will be rejected. Use '*' with a wildcard_justification, or a concrete ref."
-  }
-}
-
-check "workflow_ref_not_glob_or_ref_pinned" {
-  assert {
-    condition     = var.workflow_ref == "*" || (!strcontains(var.workflow_ref, "*") && !strcontains(var.workflow_ref, "@"))
-    error_message = "Service account '${var.name}' has workflow_ref = '${var.workflow_ref}'. The WIF provider strips '@ref' from the token's workflow_ref (github-wif-provider attribute mappings), so an '@ref' suffix or a glob never matches; it will be rejected. Use a plain .github/workflows/ path and put the ref in refspec."
-  }
-}
-
-# additional_federations already rejects '*' in variable validation, so only
-# the '@ref' suffix needs a check here.
-check "additional_workflow_refs_not_ref_pinned" {
-  assert {
-    condition     = !anytrue([for f in var.additional_federations : strcontains(f.workflow_ref, "@")])
-    error_message = "Service account '${var.name}' has additional_federations workflow_ref(s) ${jsonencode([for f in var.additional_federations : f.workflow_ref if strcontains(f.workflow_ref, "@")])} with an '@ref' suffix. The WIF provider strips '@ref' from the token's workflow_ref, so these never match; it will be rejected. Use a plain .github/workflows/ path and put the ref in refspec."
-  }
-}
-
-check "wildcard_justification_not_stale" {
-  assert {
-    condition     = local.wildcard_in_use || trimspace(var.wildcard_justification) == ""
-    error_message = "Service account '${var.name}' sets wildcard_justification but uses neither refspec = '*' nor workflow_ref = '*'. Remove the justification now that the wildcard is gone."
-  }
+// The binding depends on this resource, so it can't plan until every wildcard
+// policy rule is known. The count reads them all: an input known only at apply
+// makes it unknown, which fails the plan ("Invalid count argument") where the
+// validation would wait for apply, after the grant was planned. And -target on
+// the binding keeps the validations, which it would otherwise prune. The
+// resource exists only while a wildcard is in use.
+resource "terraform_data" "wildcard_policy" {
+  count = contains(local.wildcard_policy_holds, "wildcard_in_use") ? 1 : 0
 }
