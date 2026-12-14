@@ -9,6 +9,12 @@ terraform {
   }
 }
 
+locals {
+  # 4-32 lowercase letters, digits and '-'. The alerts' Slack budgets read it
+  # too, to bound the provider's name before it exists.
+  provider_id = "github-provider"
+}
+
 resource "google_iam_workload_identity_pool" "this" {
   project                   = var.project_id
   workload_identity_pool_id = var.name
@@ -22,7 +28,7 @@ resource "google_iam_workload_identity_pool" "this" {
 resource "google_iam_workload_identity_pool_provider" "this" {
   project                            = var.project_id
   workload_identity_pool_id          = google_iam_workload_identity_pool.this.workload_identity_pool_id
-  workload_identity_pool_provider_id = "github-provider" # This gets 4-32 alphanumeric characters (and '-')
+  workload_identity_pool_provider_id = local.provider_id
   display_name                       = "GitHub provider"
 
   oidc {
