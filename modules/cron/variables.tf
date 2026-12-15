@@ -258,12 +258,24 @@ variable "success_alert_duration_seconds" {
   type        = number
   default     = 0
   validation {
-    # GCP maximum trigger absence time is 23.5 hours (84600 seconds)
+    # Cloud Monitoring refuses an absence condition shorter than 2 minutes, and
+    # only at apply time, so a mock-provider plan passes. It also caps the
+    # duration at 23.5 hours.
     condition = var.success_alert_duration_seconds == 0 || (
-      var.success_alert_duration_seconds >= 60 &&
+      var.success_alert_duration_seconds >= 120 &&
       var.success_alert_duration_seconds <= 84600
     )
-    error_message = "Duration must be either 0 (to use alignment period value) or between 60 seconds and 23.5 hours (GCP maximum)."
+    error_message = "success_alert_duration_seconds must be 0 (to use the alignment period) or between 120 seconds (the GCP minimum for an absence condition) and 84600 seconds (23.5 hours, the GCP maximum)."
+  }
+  validation {
+    # A duration of 0 makes the alignment period the duration, so the same
+    # 2-minute minimum applies to it.
+    condition = (
+      var.success_alert_duration_seconds > 0 ||
+      var.success_alert_alignment_period_seconds == 0 ||
+      var.success_alert_alignment_period_seconds >= 120
+    )
+    error_message = "With success_alert_duration_seconds at 0, the alert uses success_alert_alignment_period_seconds as its duration, so the alignment period must be at least 120 seconds (the GCP minimum for an absence condition). Set success_alert_duration_seconds to 120 or more, or raise the alignment period."
   }
 }
 

@@ -79,7 +79,8 @@ The module supports alerting when jobs fail to complete successfully, using GCP 
 - **`success_alert_duration_seconds`**: How long the absence must persist before alerting (default: 0 = uses alignment period value)
   - This is the "trigger absence time" in GCP monitoring terms - how long to wait before firing the alert
   - When unset or 0, defaults to the same value as `success_alert_alignment_period_seconds` for backward compatibility
-  - Must be between 60 seconds and 23.5 hours when explicitly set
+  - Must be between 120 seconds (the GCP minimum for an absence condition) and 23.5 hours when explicitly set
+  - When it is 0, `success_alert_alignment_period_seconds` becomes the duration, so the alignment period must then be 0 (no alert) or at least 120 seconds
 
 ### Alert Behavior
 
