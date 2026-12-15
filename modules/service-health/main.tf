@@ -120,6 +120,16 @@ EOT
       condition     = length(local.notification_channels) > 0
       error_message = "At least one notification channel must be set (notification_channels_slack, notification_channels_email, notification_channels_pubsub, or notification_channels)."
     }
+    precondition {
+      condition     = length(local.notification_channels) <= 16
+      error_message = "The notification channel lists hold ${length(local.notification_channels)} distinct channels; an alert policy accepts at most 16."
+    }
+    // Cloud Logging limits a query to 20,000 characters. Terraform's length()
+    // counts grapheme clusters, so count code points.
+    precondition {
+      condition     = length(regexall("(?s).", local.filter)) <= 20000
+      error_message = "products and locations make the Service Health log filter longer than the 20,000 characters Cloud Logging accepts."
+    }
   }
 
   depends_on = [google_project_service.servicehealth]
