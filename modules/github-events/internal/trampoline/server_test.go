@@ -76,10 +76,12 @@ func TestTrampoline(t *testing.T) {
 	enc, err := json.Marshal(eventData{
 		When: clock.Now(),
 		Headers: &eventHeaders{
-			HookID:     "1234",
-			DeliveryID: "5678",
-			UserAgent:  t.Name(),
-			Event:      "push",
+			HookID:                 "1234",
+			DeliveryID:             "5678",
+			UserAgent:              t.Name(),
+			Event:                  "push",
+			InstallationTargetType: "integration",
+			InstallationTargetID:   "42",
 		},
 		Body: json.RawMessage(b),
 	})
@@ -138,6 +140,8 @@ func sendeventFromHook(t *testing.T, client *http.Client, url string, eventType 
 		r.Header.Add("X-Github-Hook-ID", hookID)
 	}
 	r.Header.Add(github.DeliveryIDHeader, "5678")
+	r.Header.Add("X-GitHub-Hook-Installation-Target-Type", "integration")
+	r.Header.Add("X-GitHub-Hook-Installation-Target-ID", "42")
 	r.Header.Set("User-Agent", t.Name())
 
 	return client.Do(r)

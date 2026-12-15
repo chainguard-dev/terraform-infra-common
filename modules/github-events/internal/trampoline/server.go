@@ -272,8 +272,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			DeliveryID:             r.Header.Get("X-GitHub-Delivery"),
 			UserAgent:              r.Header.Get("User-Agent"),
 			Event:                  r.Header.Get("X-GitHub-Event"),
-			InstallationTargetType: r.Header.Get("X-GitHub-Installation-Target-Type"),
-			InstallationTargetID:   r.Header.Get("X-GitHub-Installation-Target-ID"),
+			InstallationTargetType: r.Header.Get("X-GitHub-Hook-Installation-Target-Type"),
+			InstallationTargetID:   r.Header.Get("X-GitHub-Hook-Installation-Target-ID"),
 		},
 		Body: payload,
 	}); err != nil {
@@ -302,10 +302,20 @@ type eventData struct {
 // Relevant headers for GitHub webhook events that we want to record.
 // See https://docs.github.com/en/webhooks/webhook-events-and-payloads#delivery-headers
 type eventHeaders struct {
-	HookID                 string `json:"hook_id,omitempty"`
-	DeliveryID             string `json:"delivery_id,omitempty"`
-	UserAgent              string `json:"user_agent,omitempty"`
-	Event                  string `json:"event,omitempty"`
+	HookID     string `json:"hook_id,omitempty"`
+	DeliveryID string `json:"delivery_id,omitempty"`
+	UserAgent  string `json:"user_agent,omitempty"`
+	Event      string `json:"event,omitempty"`
+
+	// InstallationTargetType and InstallationTargetID are what the webhook
+	// was created on: "integration" and a GitHub App's ID for an App's
+	// webhook. Like every header here they are unsigned, since GitHub's
+	// signature covers only the body, and the secret that validated the
+	// delivery is not recorded, so anyone holding an accepted secret can set
+	// them to any value. Treat them as a hint: never as identity, unless the
+	// receiving hook's secret belongs to that App alone, and never as
+	// authorization without checking them against a source the sender cannot
+	// write.
 	InstallationTargetType string `json:"installation_target_type,omitempty"`
 	InstallationTargetID   string `json:"installation_target_id,omitempty"`
 }
