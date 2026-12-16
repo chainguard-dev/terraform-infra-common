@@ -98,6 +98,14 @@ variable "pools" {
       enable_private_nodes = optional(bool, false)
       create_pod_range     = optional(bool, true)
       pod_ipv4_cidr_block  = optional(string, null)
+      # Name of a secondary range on the cluster's subnetwork that this
+      # pool's pods take their addresses from, in place of the cluster's
+      # pod range. To use a range that already exists, set
+      # create_pod_range = false with it; left true, GKE tries to create a
+      # new range under that name. Null (the default) leaves the pool on the
+      # cluster's pod range. GKE cannot move an existing pool to another
+      # range, so changing it recreates the pool.
+      pod_range = optional(string, null)
     }), null)
     # Most pods GKE schedules on each node of the pool. Null (the default)
     # leaves the cluster default, 110. GKE reserves each node a pod CIDR of
