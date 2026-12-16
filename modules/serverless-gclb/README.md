@@ -255,6 +255,7 @@ The module no longer sets `team` or `product` labels on its global IPv4 and IPv6
 | <a name="input_security-policy"></a> [security-policy](#input\_security-policy) | The security policy associated with the backend service. | `string` | `null` | no |
 | <a name="input_serving_regions"></a> [serving\_regions](#input\_serving\_regions) | The set of regions with backends suitable for serving traffic from the load balancer (regions must be removed from here before they can be removed from regions). | `list(string)` | <pre>[<br/>  "us-central1"<br/>]</pre> | no |
 | <a name="input_team"></a> [team](#input\_team) | Unused: cost attribution comes from Resource Manager tags, not labels. Kept so existing callers still plan. | `string` | n/a | yes |
+| <a name="input_tls_profile"></a> [tls\_profile](#input\_tls\_profile) | The TLS policy the load balancer offers clients. Each keeps post-quantum key<br/>exchange on.<br/>- "modern-tls12" (default): GCP's MODERN profile, TLS 1.2 minimum.<br/>- "cnsa-tls12": TLS 1.2 minimum, with TLS 1.2 limited to the CNSA 1.0 suites<br/>  (ECDHE with AES-256-GCM and SHA-384). For an endpoint whose clients still<br/>  need TLS 1.2.<br/>- "restricted-tls13": GCP's RESTRICTED profile, TLS 1.3 minimum. | `string` | `"modern-tls12"` | no |
 
 ## Outputs
 
@@ -264,4 +265,5 @@ The module no longer sets `team` or `product` labels on its global IPv4 and IPv6
 | <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed backend services keyed by hostname, with identifiers for backend-scoped IAM (generated\_id is the numeric ID that IAP puts in the JWT audience) and security configuration for consumer tests. Excludes inherited and out-of-band access. |
 | <a name="output_frontend"></a> [frontend](#output\_frontend) | Global frontend IP addresses. ipv6\_address is null when IPv6 is disabled. |
 | <a name="output_resource_ids"></a> [resource\_ids](#output\_resource\_ids) | IDs of all frontend addresses, DNS records, certificates and load-balancing resources managed by this assembly. |
+| <a name="output_ssl_policy"></a> [ssl\_policy](#output\_ssl\_policy) | The SSL policy on the HTTPS proxy: its id, profile, TLS minimum and custom features. |
 <!-- END_TF_DOCS -->

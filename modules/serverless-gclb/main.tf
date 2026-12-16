@@ -59,4 +59,5 @@ module "load_balancer" {
 
   ssl_certificates = module.domain.ssl_certificates
   certificate_map  = var.certificate_map
+  tls_profile      = var.tls_profile
 }

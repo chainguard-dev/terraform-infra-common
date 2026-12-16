@@ -178,12 +178,48 @@ resource "google_compute_url_map" "public-service" {
 
 }
 
+locals {
+  # GCP accepts a TLS 1.3 minimum only with the RESTRICTED profile.
+  tls_profiles = {
+    modern-tls12 = {
+      profile         = "MODERN"
+      min_tls_version = "TLS_1_2"
+      custom_features = null
+    }
+    cnsa-tls12 = {
+      profile         = "CUSTOM"
+      min_tls_version = "TLS_1_2"
+      custom_features = [
+        "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+        "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+      ]
+    }
+    restricted-tls13 = {
+      profile         = "RESTRICTED"
+      min_tls_version = "TLS_1_3"
+      custom_features = null
+    }
+  }
+  tls_profile = local.tls_profiles[var.tls_profile]
+}
+
 # SSL policy to control the features of SSL.
 resource "google_compute_ssl_policy" "ssl_policy" {
   name                      = "${var.name}-ssl-policy"
-  profile                   = "MODERN"
-  min_tls_version           = "TLS_1_2"
+  profile                   = local.tls_profile.profile
+  min_tls_version           = local.tls_profile.min_tls_version
+  custom_features           = local.tls_profile.custom_features
   post_quantum_key_exchange = "ENABLED"
+
+  lifecycle {
+    # tf-ssl-policy-lint judges only a literal min_tls_version, so this keeps
+    # its TLS 1.2 floor for values that come from tls_profiles. It checks
+    # every entry, so a weak one fails every plan, whichever is selected.
+    precondition {
+      condition     = alltrue([for p in values(local.tls_profiles) : contains(["TLS_1_2", "TLS_1_3"], p.min_tls_version)])
+      error_message = "Every tls_profiles entry must set min_tls_version to TLS_1_2 or TLS_1_3."
+    }
+  }
 }
 
 // Create an HTTPS proxy for our URL map.

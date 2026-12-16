@@ -30,3 +30,8 @@ output "resource_ids" {
     module.load_balancer.resource_ids,
   )
 }
+
+output "ssl_policy" {
+  description = "The SSL policy on the HTTPS proxy: its id, profile, TLS minimum and custom features."
+  value       = module.load_balancer.ssl_policy
+}

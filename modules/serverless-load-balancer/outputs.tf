@@ -40,3 +40,13 @@ output "resource_ids" {
     google_compute_global_forwarding_rule.this-v6[*].id,
   )
 }
+
+output "ssl_policy" {
+  description = "The SSL policy on the HTTPS proxy: its id, profile, TLS minimum and custom features."
+  value = {
+    id              = google_compute_ssl_policy.ssl_policy.id
+    profile         = google_compute_ssl_policy.ssl_policy.profile
+    min_tls_version = google_compute_ssl_policy.ssl_policy.min_tls_version
+    custom_features = google_compute_ssl_policy.ssl_policy.custom_features
+  }
+}

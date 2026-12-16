@@ -162,6 +162,7 @@ No modules.
 | <a name="input_security-policy"></a> [security-policy](#input\_security-policy) | The security policy associated with the backend service. | `string` | `null` | no |
 | <a name="input_serving_regions"></a> [serving\_regions](#input\_serving\_regions) | The set of regions with backends suitable for serving traffic from the load balancer (regions must be removed from here before they can be removed from regions). | `list` | <pre>[<br/>  "us-central1"<br/>]</pre> | no |
 | <a name="input_team"></a> [team](#input\_team) | Unused: cost attribution comes from Resource Manager tags, not labels. Kept so existing callers still plan. | `string` | n/a | yes |
+| <a name="input_tls_profile"></a> [tls\_profile](#input\_tls\_profile) | The TLS policy the load balancer offers clients. Each keeps post-quantum key<br/>exchange on.<br/>- "modern-tls12" (default): GCP's MODERN profile, TLS 1.2 minimum.<br/>- "cnsa-tls12": TLS 1.2 minimum, with TLS 1.2 limited to the CNSA 1.0 suites<br/>  (ECDHE with AES-256-GCM and SHA-384). For an endpoint whose clients still<br/>  need TLS 1.2.<br/>- "restricted-tls13": GCP's RESTRICTED profile, TLS 1.3 minimum. | `string` | `"modern-tls12"` | no |
 
 ## Outputs
 

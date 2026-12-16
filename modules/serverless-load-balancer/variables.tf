@@ -44,6 +44,25 @@ variable "certificate_map" {
   default     = ""
 }
 
+variable "tls_profile" {
+  description = <<EOF
+The TLS policy the load balancer offers clients. Each keeps post-quantum key
+exchange on.
+- "modern-tls12" (default): GCP's MODERN profile, TLS 1.2 minimum.
+- "cnsa-tls12": TLS 1.2 minimum, with TLS 1.2 limited to the CNSA 1.0 suites
+  (ECDHE with AES-256-GCM and SHA-384). For an endpoint whose clients still
+  need TLS 1.2.
+- "restricted-tls13": GCP's RESTRICTED profile, TLS 1.3 minimum.
+EOF
+  type        = string
+  default     = "modern-tls12"
+
+  validation {
+    condition     = contains(["modern-tls12", "cnsa-tls12", "restricted-tls13"], var.tls_profile)
+    error_message = "tls_profile must be modern-tls12, cnsa-tls12 or restricted-tls13."
+  }
+}
+
 variable "regions" {
   description = "Regions containing serverless NEGs. Add regions here before adding them to serving_regions."
   type        = list(string)

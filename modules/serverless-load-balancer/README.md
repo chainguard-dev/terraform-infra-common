@@ -113,6 +113,7 @@ No modules.
 | <a name="input_security-policy"></a> [security-policy](#input\_security-policy) | The security policy associated with service backends. | `string` | `null` | no |
 | <a name="input_serving_regions"></a> [serving\_regions](#input\_serving\_regions) | Regions whose NEGs receive traffic. Remove regions here before removing them from regions. | `list(string)` | <pre>[<br/>  "us-central1"<br/>]</pre> | no |
 | <a name="input_ssl_certificates"></a> [ssl\_certificates](#input\_ssl\_certificates) | Certificate resource IDs to attach to the HTTPS proxy. May remain attached alongside certificate\_map during a migration. | `list(string)` | `null` | no |
+| <a name="input_tls_profile"></a> [tls\_profile](#input\_tls\_profile) | The TLS policy the load balancer offers clients. Each keeps post-quantum key<br/>exchange on.<br/>- "modern-tls12" (default): GCP's MODERN profile, TLS 1.2 minimum.<br/>- "cnsa-tls12": TLS 1.2 minimum, with TLS 1.2 limited to the CNSA 1.0 suites<br/>  (ECDHE with AES-256-GCM and SHA-384). For an endpoint whose clients still<br/>  need TLS 1.2.<br/>- "restricted-tls13": GCP's RESTRICTED profile, TLS 1.3 minimum. | `string` | `"modern-tls12"` | no |
 
 ## Outputs
 
@@ -121,4 +122,5 @@ No modules.
 | <a name="output_backend_buckets"></a> [backend\_buckets](#output\_backend\_buckets) | Module-managed backend buckets by hostname. Callers can attach signed-URL keys using the backend name. |
 | <a name="output_backend_services"></a> [backend\_services](#output\_backend\_services) | Module-managed service backends by hostname, for backend-scoped IAM and consumer tests. generated\_id is the numeric backend service ID that IAP puts in the JWT audience. Excludes inherited and out-of-band access. |
 | <a name="output_resource_ids"></a> [resource\_ids](#output\_resource\_ids) | IDs of all NEGs, backends, URL map, TLS policy, HTTPS proxy and forwarding rules managed by this module. |
+| <a name="output_ssl_policy"></a> [ssl\_policy](#output\_ssl\_policy) | The SSL policy on the HTTPS proxy: its id, profile, TLS minimum and custom features. |
 <!-- END_TF_DOCS -->
