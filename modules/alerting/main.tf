@@ -532,7 +532,10 @@ resource "google_monitoring_alert_policy" "nonzero-exitcode-job" {
     // variables reference: https://cloud.google.com/monitoring/alerts/doc-variables#doc-vars
     subject = "$${log.extracted_label.team}: Cloud Run Job $${metric_or_resource.labels.job_name} has failed"
 
-    content = "$${metric_or_resource.labels.job_name} job has failed."
+    content = join("\n\n", compact([
+      "$${metric_or_resource.labels.job_name} job has failed.",
+      var.job_exitcode_documentation,
+    ]))
     links {
       display_name = "Logs Explorer"
       url          = "https://console.cloud.google.com/logs/query;query=${urlencode(local.job_exitcode_filter)}&project=${var.project_id}"
