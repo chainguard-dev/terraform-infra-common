@@ -141,6 +141,7 @@ No requirements.
 
 | Name | Description |
 |------|-------------|
+| <a name="output_alert_duration"></a> [alert\_duration](#output\_alert\_duration) | The duration the alert policy's condition requires, read off the policy itself, or null when enable\_alert is false. |
 | <a name="output_alert_id"></a> [alert\_id](#output\_alert\_id) | n/a |
 | <a name="output_uptime_check"></a> [uptime\_check](#output\_uptime\_check) | n/a |
 | <a name="output_uptime_check_name"></a> [uptime\_check\_name](#output\_uptime\_check\_name) | n/a |
