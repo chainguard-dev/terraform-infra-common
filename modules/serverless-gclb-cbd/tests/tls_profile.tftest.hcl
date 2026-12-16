@@ -7,6 +7,14 @@
 # in every profile.
 mock_provider "google" {}
 
+override_resource {
+  target          = google_compute_ssl_policy.ssl_policy
+  override_during = plan
+  values = {
+    id = "projects/fixture-project/global/sslPolicies/fixture"
+  }
+}
+
 variables {
   project_id      = "fixture-project"
   name            = "fixture"
@@ -44,6 +52,10 @@ run "cnsa_tls12_limits_tls12_to_cnsa_suites" {
   }
 
   assert {
+    condition     = google_compute_target_https_proxy.public-service.ssl_policy == google_compute_ssl_policy.ssl_policy.id
+    error_message = "the HTTPS proxy must use the cnsa-tls12 policy"
+  }
+  assert {
     condition     = google_compute_ssl_policy.ssl_policy.profile == "CUSTOM"
     error_message = "cnsa-tls12 must use the CUSTOM profile"
   }
@@ -71,6 +83,10 @@ run "restricted_tls13_sets_tls13_minimum" {
     tls_profile = "restricted-tls13"
   }
 
+  assert {
+    condition     = google_compute_target_https_proxy.public-service.ssl_policy == google_compute_ssl_policy.ssl_policy.id
+    error_message = "the HTTPS proxy must use the restricted-tls13 policy"
+  }
   assert {
     condition     = google_compute_ssl_policy.ssl_policy.profile == "RESTRICTED"
     error_message = "restricted-tls13 must use the RESTRICTED profile"
