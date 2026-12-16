@@ -310,7 +310,7 @@ variable "extra_roles" {
 variable "grant_project_storage_object_viewer" {
   type        = bool
   default     = true
-  description = "Whether to grant the node service account roles/storage.objectViewer at the project level. The grant covers every bucket in the project. Image pulls, including gcr.io hosts served by Artifact Registry, need only roles/artifactregistry.reader, which the module grants separately."
+  description = "Whether to grant the node service account roles/storage.objectViewer at the project level. The grant covers every bucket in the project, Terraform state buckets included. Image pulls, including gcr.io hosts served by Artifact Registry, need only roles/artifactregistry.reader, which the module grants separately. The default stays true within this major version so existing callers keep their reads; set false unless something on the nodes reads GCS as the node service account."
 }
 
 variable "release_channel" {
