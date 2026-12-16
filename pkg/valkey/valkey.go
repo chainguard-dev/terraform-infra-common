@@ -134,7 +134,11 @@ func NewClient(ctx context.Context, ep Endpoint, opts ...Option) (redis.Universa
 			return iamAuthUser, tok.AccessToken, nil
 		},
 		// SAN carries the endpoint address, so default verification holds
-		// without a ServerName override.
+		// without a ServerName override. Use TLS 1.2 as the floor: Memorystore
+		// for Valkey documents only TLS "1.2 and later". Raise it only once
+		// every peer this client can dial supports TLS 1.3, including the
+		// cluster nodes it discovers: one instance's TLS 1.3 handshake doesn't
+		// show that.
 		TLSConfig: &tls.Config{
 			RootCAs:    ep.Roots,
 			MinVersion: tls.VersionTLS12,
