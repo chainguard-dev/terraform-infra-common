@@ -104,6 +104,11 @@ output "auth_enabled" {
   value       = var.auth_enabled
 }
 
+output "transit_encryption_mode" {
+  description = "The transit encryption mode planned for the Redis instance (DISABLED or SERVER_AUTHENTICATION). Callers' tests assert it to check the mode reaches the instance."
+  value       = google_redis_instance.default.transit_encryption_mode
+}
+
 output "tag_binding_count" {
   description = "Number of Resource Manager tag bindings on the Redis instance"
   value       = length(google_tags_location_tag_binding.this)

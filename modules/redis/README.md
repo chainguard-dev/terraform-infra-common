@@ -323,5 +323,6 @@ limitations under the License.
 | <a name="output_region"></a> [region](#output\_region) | The region the instance lives in. |
 | <a name="output_server_ca_cert"></a> [server\_ca\_cert](#output\_server\_ca\_cert) | The server CA certificate for the Redis instance |
 | <a name="output_tag_binding_count"></a> [tag\_binding\_count](#output\_tag\_binding\_count) | Number of Resource Manager tag bindings on the Redis instance |
+| <a name="output_transit_encryption_mode"></a> [transit\_encryption\_mode](#output\_transit\_encryption\_mode) | The transit encryption mode planned for the Redis instance (DISABLED or SERVER\_AUTHENTICATION). Callers' tests assert it to check the mode reaches the instance. |
 | <a name="output_uri"></a> [uri](#output\_uri) | The connection URI to be used for accessing Redis. |
 <!-- END_TF_DOCS -->
