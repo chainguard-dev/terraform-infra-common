@@ -357,6 +357,7 @@ resource "google_cloud_run_v2_job" "this" {
             content {
               network    = each.value.network
               subnetwork = each.value.subnet
+              tags       = var.network_tags
             }
           }
           connector = lookup(var.regional-connector, each.key, null)

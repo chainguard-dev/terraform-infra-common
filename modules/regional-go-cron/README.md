@@ -64,6 +64,7 @@ No requirements.
 | <a name="input_launch_stage"></a> [launch\_stage](#input\_launch\_stage) | n/a | `string` | `"GA"` | no |
 | <a name="input_max_retries"></a> [max\_retries](#input\_max\_retries) | Maximum number of times a task is retried on failure. 0 means no retries. | `number` | `0` | no |
 | <a name="input_name"></a> [name](#input\_name) | n/a | `string` | n/a | yes |
+| <a name="input_network_tags"></a> [network\_tags](#input\_network\_tags) | Optional network tags on the job's direct VPC egress, in every region that uses<br/>network\_interfaces. Egress VPC firewall rules can target the job by these tags.<br/><br/>A region present in regional-connector egresses through the connector, so these<br/>tags do not apply to its traffic. Null leaves the job untagged. | `list(string)` | `null` | no |
 | <a name="input_notification_channels"></a> [notification\_channels](#input\_notification\_channels) | Notification channels for alerts. | `list(string)` | `[]` | no |
 | <a name="input_observability_role"></a> [observability\_role](#input\_observability\_role) | Fully-qualified id of a single role (e.g. from the observability-role module) to grant the service account in place of the three built-in observability roles (monitoring.metricWriter, cloudtrace.agent, cloudprofiler.agent). Collapsing to one role keeps large projects under the 1,500-member IAM policy limit. | `string` | `null` | no |
 | <a name="input_otel_collector_image"></a> [otel\_collector\_image](#input\_otel\_collector\_image) | The otel collector sidecar image. Cloud Run pulls it directly, so it must be in Artifact Registry (including gcr.io), or public on Docker Hub or GHCR; a cgr.dev image needs an Artifact Registry remote repository. Pin it by digest, since Cloud Run resolves a tag on every deploy. The bundled scrape config enables native histogram scraping by default, which needs opentelemetry-collector-contrib v0.142.0 or later; older collectors reject the config at startup. | `string` | `"chainguard/opentelemetry-collector-contrib:latest@sha256:14515b5ab8053fa9f330cd6d855b25e5a7d6cbe0aad75d5df17d5a113d5c604f"` | no |
@@ -98,6 +99,7 @@ No requirements.
 | <a name="output_job_etag"></a> [job\_etag](#output\_job\_etag) | The etag of the Cloud Run Job in each region, changes whenever the job definition changes. |
 | <a name="output_job_ids"></a> [job\_ids](#output\_job\_ids) | The ID of the Cloud Run Job in each region. |
 | <a name="output_job_name"></a> [job\_name](#output\_job\_name) | The name of the Cloud Run Job created in each region. |
+| <a name="output_network_tags"></a> [network\_tags](#output\_network\_tags) | Network tags on each region's direct VPC egress interface, keyed by region. An untagged region and a region in regional-connector report null. |
 | <a name="output_tag_binding_parents"></a> [tag\_binding\_parents](#output\_tag\_binding\_parents) | Resource parent of each Cloud Run job tag binding, keyed by region/tag key. |
 | <a name="output_tag_bindings"></a> [tag\_bindings](#output\_tag\_bindings) | Cloud Run tag binding parents, values and locations, keyed by region/tag key. |
 <!-- END_TF_DOCS -->

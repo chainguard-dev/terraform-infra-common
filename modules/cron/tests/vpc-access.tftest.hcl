@@ -96,3 +96,55 @@ run "neither_network_interfaces_nor_connector_is_rejected" {
     var.vpc_access,
   ]
 }
+
+# The tags of the one network interface must reach the job: an egress firewall
+# rule that targets them would otherwise match nothing, and the job would
+# egress unfiltered.
+run "network_interface_tags_reach_the_job" {
+  command = plan
+
+  variables {
+    vpc_access = {
+      network_interfaces = [{
+        network    = "projects/fixture-project/global/networks/fixture"
+        subnetwork = "projects/fixture-project/regions/us-east4/subnetworks/fixture"
+        tags       = ["fixture-egress"]
+      }]
+      egress = "ALL_TRAFFIC"
+    }
+  }
+
+  assert {
+    condition     = module.impl.network_tags["us-east4"] == tolist(["fixture-egress"])
+    error_message = "vpc_access.network_interfaces[0].tags must reach the job's network interface"
+  }
+
+  assert {
+    condition     = output.network_tags == tolist(["fixture-egress"])
+    error_message = "the network_tags output must report the job's rendered tags"
+  }
+
+  assert {
+    condition     = output.egress == "ALL_TRAFFIC"
+    error_message = "the egress output must report the job's rendered VPC egress"
+  }
+}
+
+run "untagged_network_interface_leaves_the_job_untagged" {
+  command = plan
+
+  variables {
+    vpc_access = {
+      network_interfaces = [{
+        network    = "projects/fixture-project/global/networks/fixture"
+        subnetwork = "projects/fixture-project/regions/us-east4/subnetworks/fixture"
+      }]
+      egress = "PRIVATE_RANGES_ONLY"
+    }
+  }
+
+  assert {
+    condition     = output.network_tags == null
+    error_message = "an untagged network interface must leave the job untagged"
+  }
+}

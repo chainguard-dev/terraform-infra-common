@@ -76,3 +76,12 @@ output "tag_bindings" {
     location  = binding.location
   } }
 }
+
+output "network_tags" {
+  description = "Network tags on each region's direct VPC egress interface, keyed by region. An untagged region and a region in regional-connector report null."
+  value = {
+    # coalescelist fails on an empty or null list, so both report null.
+    for region, job in google_cloud_run_v2_job.this : region =>
+    try(coalescelist(job.template[0].template[0].vpc_access[0].network_interfaces[0].tags), null)
+  }
+}

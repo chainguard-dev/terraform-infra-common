@@ -259,9 +259,11 @@ No requirements.
 
 | Name | Description |
 | ---- | ----------- |
+| <a name="output_egress"></a> [egress](#output\_egress) | The job's VPC egress setting, read from the planned job; null when the job has no VPC access. |
 | <a name="output_id"></a> [id](#output\_id) | n/a |
 | <a name="output_invocation_grants"></a> [invocation\_grants](#output\_invocation\_grants) | Job invocation bindings managed by this module, keyed by region. Excludes inherited and out-of-band IAM grants. |
 | <a name="output_name"></a> [name](#output\_name) | n/a |
+| <a name="output_network_tags"></a> [network\_tags](#output\_network\_tags) | Network tags on the job's direct VPC egress interface, read from the planned job; null when it is untagged or uses a connector. |
 | <a name="output_product_env"></a> [product\_env](#output\_product\_env) | Rendered CHAINGUARD\_PRODUCT values from the job containers, keyed by region. |
 | <a name="output_tag_bindings"></a> [tag\_bindings](#output\_tag\_bindings) | Cloud Run tag binding parents, values and locations, keyed by region/tag key. |
 <!-- END_TF_DOCS -->

@@ -53,6 +53,8 @@ module "impl" {
     subnet  = var.vpc_access.network_interfaces[0].subnetwork
   } : {} }
 
+  network_tags = var.vpc_access != null && length(var.vpc_access.network_interfaces) > 0 ? var.vpc_access.network_interfaces[0].tags : null
+
   regional-connector = var.vpc_access != null && var.vpc_access.connector != null ? {
     (var.region) = var.vpc_access.connector
   } : {}

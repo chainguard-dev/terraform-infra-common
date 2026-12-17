@@ -23,3 +23,13 @@ output "product_env" {
     for container in containers : [for env in container.env : env.value if env.name == "CHAINGUARD_PRODUCT"]
   ])) }
 }
+
+output "network_tags" {
+  description = "Network tags on the job's direct VPC egress interface, read from the planned job; null when it is untagged or uses a connector."
+  value       = try(module.impl.network_tags[var.region], null)
+}
+
+output "egress" {
+  description = "The job's VPC egress setting, read from the planned job; null when the job has no VPC access."
+  value       = try(module.impl.execution_policy[var.region].egress, null)
+}
