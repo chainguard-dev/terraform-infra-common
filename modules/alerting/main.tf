@@ -169,7 +169,10 @@ resource "google_monitoring_alert_policy" "oom" {
     // variables reference: https://cloud.google.com/monitoring/alerts/doc-variables#doc-vars
     subject = "$${log.extracted_label.team}: Cloud Run $${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} OOM"
 
-    content = "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged an OOM."
+    content = join("\n\n", compact([
+      "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged an OOM.",
+      var.oom_documentation,
+    ]))
     links {
       display_name = "Logs Explorer"
       url          = "https://console.cloud.google.com/logs/query;query=${urlencode(local.oom_filter)}?project=${var.project_id}"
@@ -230,10 +233,13 @@ resource "google_monitoring_alert_policy" "signal" {
     // variables reference: https://cloud.google.com/monitoring/alerts/doc-variables#doc-vars
     subject = "$${log.extracted_label.team}: Cloud Run $${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} Signal $${log.extracted_label.signal}"
 
-    content = "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged a termination signal."
+    content = join("\n\n", compact([
+      "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged a termination signal.",
+      var.signal_documentation,
+    ]))
     links {
       display_name = "Logs Explorer"
-      url          = "https://console.cloud.google.com/logs/query;query=${urlencode(local.oom_filter)}?project=${var.project_id}"
+      url          = "https://console.cloud.google.com/logs/query;query=${urlencode(local.signal_filter)}?project=${var.project_id}"
     }
   }
 
@@ -291,7 +297,10 @@ resource "google_monitoring_alert_policy" "panic" {
     // variables reference: https://cloud.google.com/monitoring/alerts/doc-variables#doc-vars
     subject = "$${log.extracted_label.team}: Cloud Run $${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} Panic"
 
-    content = "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged a panic."
+    content = join("\n\n", compact([
+      "$${metric_or_resource.labels.service_name}$${metric_or_resource.labels.job_name} has logged a panic.",
+      var.panic_documentation,
+    ]))
     links {
       display_name = "Logs Explorer"
       url          = "https://console.cloud.google.com/logs/query;query=${urlencode(local.panic_filter)}?project=${var.project_id}"

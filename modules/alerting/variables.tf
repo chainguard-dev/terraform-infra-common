@@ -233,6 +233,39 @@ variable "http_error_documentation" {
   }
 }
 
+variable "oom_documentation" {
+  description = "Markdown appended to the OOM alert's documentation, below the summary line the module writes. Use it to say what the alert means for the team's services and how to troubleshoot it, with links to logs, dashboards or runbooks."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = length(var.oom_documentation) <= 8000
+    error_message = "oom_documentation may not exceed 8000 characters; Cloud Monitoring rejects alert documentation longer than 8192 characters, and the module prepends a summary line."
+  }
+}
+
+variable "signal_documentation" {
+  description = "Markdown appended to the signal alert's documentation, below the summary line the module writes. Use it to say what the alert means for the team's services and how to troubleshoot it, with links to logs, dashboards or runbooks."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = length(var.signal_documentation) <= 8000
+    error_message = "signal_documentation may not exceed 8000 characters; Cloud Monitoring rejects alert documentation longer than 8192 characters, and the module prepends a summary line."
+  }
+}
+
+variable "panic_documentation" {
+  description = "Markdown appended to the panic log entry alert's documentation, below the summary line the module writes. Use it to say what the alert means for the team's services and how to troubleshoot it, with links to logs, dashboards or runbooks."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = length(var.panic_documentation) <= 8000
+    error_message = "panic_documentation may not exceed 8000 characters; Cloud Monitoring rejects alert documentation longer than 8192 characters, and the module prepends a summary line."
+  }
+}
+
 variable "job_exitcode_documentation" {
   description = "Markdown appended to the Cloud Run job failure alert's documentation, below the summary line the module writes. Use it to say what a failed job means for the team and how to troubleshoot it, with links written in the text: the policy's links block does not reach Slack. Keep the rendered alert text under 3000 characters: Slack replaces the whole text of a longer alert with a notice that it was omitted, though the validation allows 8000. Link a runbook for longer steps."
   type        = string
