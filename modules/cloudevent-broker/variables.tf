@@ -100,6 +100,11 @@ variable "dedicated_topics" {
     # raise it for a high-volume dedicated stream where a longer incident
     # replay window is worth the storage.
     message_retention_duration = optional(string, "600s")
+    # Grant publish on the dedicated topic to the ingress identity alone,
+    # leaving out extra_publishers. Every message then went through the
+    # ingress, which sets ce-actor to the verified sender, unless project-
+    # or higher-level IAM grants publish to someone else.
+    ingress_only = optional(bool, false)
   }))
   default = {}
 

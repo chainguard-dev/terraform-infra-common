@@ -238,3 +238,22 @@ func TestFromCloudEventWithOrdering(t *testing.T) {
 		})
 	}
 }
+
+func TestFromIngressCloudEventReplacesActor(t *testing.T) {
+	event := cloudevents.NewEvent()
+	event.SetID("id")
+	event.SetSource("source")
+	event.SetType("type")
+	event.SetTime(time.Unix(123456789, 0))
+	event.SetExtension("actor", "forged@example.com")
+	event.SetExtension("partitionkey", "key")
+	event.SetData(cloudevents.ApplicationJSON, map[string]any{})
+
+	out := FromIngressCloudEvent(t.Context(), event, "sender@example.com")
+	if got, want := out.Attributes[ActorAttribute], "sender@example.com"; got != want {
+		t.Errorf("%s: got = %q, want = %q", ActorAttribute, got, want)
+	}
+	if got, want := out.OrderingKey, "key"; got != want {
+		t.Errorf("ordering key: got = %q, want = %q", got, want)
+	}
+}

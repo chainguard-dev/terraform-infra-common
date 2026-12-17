@@ -36,7 +36,8 @@ resource "google_pubsub_topic_iam_binding" "ingress-publishes-events" {
 // Authorize the same publishers on each dedicated topic, so the ingress can
 // route events there. NOTE: direct extra_publishers bypass the ingress routing
 // entirely; only declare a type in dedicated_topics if no extra_publisher emits
-// it directly, or its events will keep landing on the shared topic.
+// it directly, or its events will keep landing on the shared topic. A type
+// with ingress_only leaves extra_publishers off its dedicated topic.
 resource "google_pubsub_topic_iam_binding" "ingress-publishes-dedicated-events" {
   for_each = local.dedicated-regional-types
 
@@ -45,7 +46,7 @@ resource "google_pubsub_topic_iam_binding" "ingress-publishes-dedicated-events" 
   role    = "roles/pubsub.publisher"
   members = concat(
     ["serviceAccount:${google_service_account.this.email}"],
-    [for sa in var.extra_publishers : "serviceAccount:${sa}"],
+    var.dedicated_topics[each.value.type].ingress_only ? [] : [for sa in var.extra_publishers : "serviceAccount:${sa}"],
   )
 }
 

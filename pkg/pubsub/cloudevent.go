@@ -53,6 +53,21 @@ func FromCloudEventWithOrdering(ctx context.Context, event cloudevents.Event) *p
 	return fromCloudEvent(ctx, event, true)
 }
 
+// ActorAttribute is the message attribute the broker ingress sets to the
+// verified email of the identity that sent it the event.
+const ActorAttribute = "ce-actor"
+
+// FromIngressCloudEvent converts a CloudEvent into the message the broker
+// ingress publishes: [FromCloudEventWithOrdering], with [ActorAttribute] set
+// to sender. It replaces any actor extension the event carried, so a sender
+// cannot name another identity. Subscribers that filter on ActorAttribute
+// trust it only on topics that no one but the ingress can publish to.
+func FromIngressCloudEvent(ctx context.Context, event cloudevents.Event, sender string) *pubsub.Message {
+	msg := FromCloudEventWithOrdering(ctx, event)
+	msg.Attributes[ActorAttribute] = sender
+	return msg
+}
+
 func fromCloudEvent(ctx context.Context, event cloudevents.Event, ordered bool) *pubsub.Message {
 	attributes := map[string]string{
 		"ce-id":          event.ID(),

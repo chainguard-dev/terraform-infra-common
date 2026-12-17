@@ -193,8 +193,7 @@ func main() {
 // authenticated sender's email as the ce-actor extension. The event's
 // partitionkey extension becomes the message ordering key.
 func forward(ctx context.Context, topic *pubsub.Publisher, event cloudevents.Event, actor string) error {
-	msg := cgpubsub.FromCloudEventWithOrdering(ctx, event)
-	msg.Attributes["ce-actor"] = actor
+	msg := cgpubsub.FromIngressCloudEvent(ctx, event, actor)
 
 	res := topic.Publish(ctx, msg)
 	if _, err := res.Get(ctx); err != nil {
