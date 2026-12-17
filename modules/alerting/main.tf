@@ -842,7 +842,7 @@ locals {
 }
 
 resource "google_monitoring_alert_policy" "cloud-run-scaling-failure" {
-  count = var.global_only_alerts ? 0 : 1
+  count = var.global_only_alerts || !var.enable_scaling_alerts ? 0 : 1
 
   severity = "WARNING"
 
@@ -900,7 +900,7 @@ resource "google_monitoring_alert_policy" "cloud-run-scaling-failure" {
 
   notification_channels = length(var.notification_channels) != 0 ? var.notification_channels : local.slack
 
-  enabled = var.enable_scaling_alerts
+  enabled = true
   project = var.project_id
 }
 
@@ -960,7 +960,14 @@ locals {
       EOT
 }
 
+moved {
+  from = google_monitoring_alert_policy.cloud-run-failed-req
+  to   = google_monitoring_alert_policy.cloud-run-failed-req[0]
+}
+
 resource "google_monitoring_alert_policy" "cloud-run-failed-req" {
+  count = var.enable_scaling_alerts ? 1 : 0
+
   # In the absence of data, incident will auto-close after an hour
   alert_strategy {
     auto_close = "3600s"
@@ -1017,7 +1024,7 @@ resource "google_monitoring_alert_policy" "cloud-run-failed-req" {
 
   notification_channels = length(var.notification_channels) != 0 ? var.notification_channels : local.slack
 
-  enabled = var.enable_scaling_alerts
+  enabled = true
   project = var.project_id
 }
 
@@ -1070,57 +1077,6 @@ resource "google_monitoring_alert_policy" "pubsub_dead_letter_queue_messages" {
 
   enabled = "true"
   project = var.project_id
-}
-
-resource "google_monitoring_alert_policy" "cloudrun_timeout" {
-  count = var.global_only_alerts ? 0 : 1
-
-  severity = "WARNING"
-
-  # In the absence of data, incident will auto-close after an hour
-  alert_strategy {
-    auto_close = "3600s"
-
-    notification_rate_limit {
-      period = "3600s" // re-alert once an hour if condition still valid.
-    }
-  }
-
-  display_name = "Timeout Alert ${local.name}"
-  combiner     = "OR"
-
-  conditions {
-    display_name = "Timeout Alert ${local.name}"
-
-    condition_matched_log {
-      filter = <<EOT
-        logName="projects/${var.project_id}/logs/run.googleapis.com%2Frequests"
-        severity=ERROR
-        textPayload="The request has been terminated because it has reached the maximum request timeout. To change this limit, see https://cloud.google.com/run/docs/configuring/request-timeout"
-        ${var.timeout_filter}
-        ${local.squad_log_filter}${local.service_log_filter}
-        -resource.labels.service_name:"-ing-vuln"
-      EOT
-
-      label_extractors = {
-        "service_name"  = "EXTRACT(resource.labels.service_name)"
-        "revision_name" = "EXTRACT(resource.labels.revision_name)"
-        "job_name"      = "EXTRACT(resource.labels.job_name)"
-        "location"      = "EXTRACT(resource.labels.location)"
-        "team"          = "EXTRACT(labels.squad)"
-      }
-    }
-  }
-
-  documentation {
-    // variables reference: https://cloud.google.com/monitoring/alerts/doc-variables#doc-vars
-    subject = "$${log.extracted_label.team}: Cloud Run service $${metric_or_resource.labels.service_name} request timed out"
-    content = "$${log.extracted_label.team}: Cloud Run service $${metric_or_resource.labels.service_name} request timed out"
-  }
-
-  enabled = false
-
-  notification_channels = length(var.notification_channels) != 0 ? var.notification_channels : local.slack
 }
 
 resource "google_logging_metric" "cloudrun_timeout" {

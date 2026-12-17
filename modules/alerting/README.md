@@ -30,7 +30,6 @@ No modules.
 | [google_monitoring_alert_policy.bad-rollout](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
 | [google_monitoring_alert_policy.cloud-run-failed-req](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
 | [google_monitoring_alert_policy.cloud-run-scaling-failure](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
-| [google_monitoring_alert_policy.cloudrun_timeout](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
 | [google_monitoring_alert_policy.fatal](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
 | [google_monitoring_alert_policy.grpc_error_rate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
 | [google_monitoring_alert_policy.grpc_service_failure_rate](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/monitoring_alert_policy) | resource |
@@ -56,7 +55,7 @@ No modules.
 | <a name="input_dlq_alert_threshold"></a> [dlq\_alert\_threshold](#input\_dlq\_alert\_threshold) | Number of dead-letter queue messages above which the alert fires. | `number` | `1` | no |
 | <a name="input_dlq_filter"></a> [dlq\_filter](#input\_dlq\_filter) | additional filter to apply to dlq alert policy | `string` | `""` | no |
 | <a name="input_enable_high_retry"></a> [enable\_high\_retry](#input\_enable\_high\_retry) | Whether to enable the workqueue high retry alert | `bool` | `false` | no |
-| <a name="input_enable_scaling_alerts"></a> [enable\_scaling\_alerts](#input\_enable\_scaling\_alerts) | Whether to enable scaling alerts.<br/>  When logs appear with<br/>    "The request was aborted because there was no available instance." or<br/>    "The request failed because either the HTTP response was malformed or connection to the instance had an error." | `bool` | `false` | no |
+| <a name="input_enable_scaling_alerts"></a> [enable\_scaling\_alerts](#input\_enable\_scaling\_alerts) | Whether to create the scaling and failed-request alert policies, which fire<br/>  when logs appear with<br/>    "The request was aborted because there was no available instance." or<br/>    "The request failed because either the HTTP response was malformed or connection to the instance had an error."<br/>  When false the policies are not created at all: a disabled policy still counts<br/>  against the project's alert policy quota. | `bool` | `false` | no |
 | <a name="input_exclude_service_name_regex"></a> [exclude\_service\_name\_regex](#input\_exclude\_service\_name\_regex) | RE2 regex of Cloud Run service and job names that every alert leaves out, matched like service\_name\_regex. Pair it with another instance whose service\_name\_regex is the same value and whose name differs, so those alerts move rather than disappear. | `string` | `""` | no |
 | <a name="input_exitcode_filter"></a> [exitcode\_filter](#input\_exitcode\_filter) | additional filter to apply to exitcode alert policy | `string` | `""` | no |
 | <a name="input_failed_req_filter"></a> [failed\_req\_filter](#input\_failed\_req\_filter) | additional filter to apply to failed request alert policy | `string` | `""` | no |
@@ -87,7 +86,7 @@ No modules.
 | <a name="input_service_name_regex"></a> [service\_name\_regex](#input\_service\_name\_regex) | RE2 regex of Cloud Run service and job names. When set, every alert covers only the services and jobs whose whole name matches it; the dead-letter alert matches it against the topic name before -dlq-, which is the trigger or workqueue name. Pair it with exclude\_service\_name\_regex on the team's own instance to send a product's alerts to different channels than the rest of the team's. | `string` | `""` | no |
 | <a name="input_signal_filter"></a> [signal\_filter](#input\_signal\_filter) | additional filter to apply to signal alert policy | `string` | `""` | no |
 | <a name="input_team"></a> [team](#input\_team) | Team label to apply to resources (replaces deprecated 'squad'). | `string` | n/a | yes |
-| <a name="input_timeout_filter"></a> [timeout\_filter](#input\_timeout\_filter) | additional filter to apply to timeout alert policy | `string` | `""` | no |
+| <a name="input_timeout_filter"></a> [timeout\_filter](#input\_timeout\_filter) | Unused: the module creates no timeout alert policy. Kept so callers that set it still plan. | `string` | `""` | no |
 
 ## Outputs
 

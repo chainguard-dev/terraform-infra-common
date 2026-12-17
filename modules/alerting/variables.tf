@@ -117,17 +117,19 @@ variable "panic_filter" {
 }
 
 variable "timeout_filter" {
-  description = "additional filter to apply to timeout alert policy"
+  description = "Unused: the module creates no timeout alert policy. Kept so callers that set it still plan."
   type        = string
   default     = ""
 }
 
 variable "enable_scaling_alerts" {
   description = <<EOT
-  Whether to enable scaling alerts.
-  When logs appear with
+  Whether to create the scaling and failed-request alert policies, which fire
+  when logs appear with
     "The request was aborted because there was no available instance." or
     "The request failed because either the HTTP response was malformed or connection to the instance had an error."
+  When false the policies are not created at all: a disabled policy still counts
+  against the project's alert policy quota.
 EOT
   type        = bool
   default     = false
