@@ -166,5 +166,7 @@ No modules.
 
 ## Outputs
 
-No outputs.
+| Name | Description |
+|------|-------------|
+| <a name="output_backend_service_ids"></a> [backend\_service\_ids](#output\_backend\_service\_ids) | The numeric ID (generated\_id) of each backend service, keyed by the Cloud Run service name it routes to. An app behind IAP builds its expected assertion audience, /projects/NUMBER/global/backendServices/ID, from this. |
 <!-- END_TF_DOCS -->
