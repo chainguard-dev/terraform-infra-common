@@ -70,11 +70,19 @@ variable "network_tags" {
   description = <<EOD
 Optional network tags on the job's direct VPC egress, in every region that uses
 network_interfaces. Egress VPC firewall rules can target the job by these tags.
+Null leaves the job untagged.
 
-A region present in regional-connector egresses through the connector, so these
-tags do not apply to its traffic. Null leaves the job untagged.
+Refused at plan when regional-connector names any region: a connector region
+egresses through the connector's VMs, which do not carry the tags, so a
+firewall rule on them would miss that traffic while it looked applied.
+Refusing fails closed.
 EOD
   default     = null
+
+  validation {
+    condition     = var.network_tags == null || length(var.regional-connector) == 0
+    error_message = "network_tags is not supported with regional-connector: a connector region's traffic leaves through the connector's VMs, which do not carry the tags."
+  }
 
   validation {
     condition = alltrue([

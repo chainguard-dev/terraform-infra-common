@@ -160,9 +160,9 @@ run "network_tags_render_on_direct_vpc_egress" {
   }
 }
 
-# A connector region has no network_interfaces to carry tags. The other regions
-# must still be tagged.
-run "network_tags_with_connector_tag_only_direct_regions" {
+# A connector region egresses through the connector's VMs, which carry no tags,
+# so a firewall rule on the tags would miss it.
+run "network_tags_with_connector_is_refused" {
   command = plan
 
   variables {
@@ -172,20 +172,9 @@ run "network_tags_with_connector_tag_only_direct_regions" {
     }
   }
 
-  assert {
-    condition     = length(google_cloud_run_v2_job.this["us-central1"].template[0].template[0].vpc_access[0].network_interfaces) == 0
-    error_message = "a connector region must not render network_interfaces, tagged or not"
-  }
-
-  assert {
-    condition     = google_cloud_run_v2_job.this["us-west1"].template[0].template[0].vpc_access[0].network_interfaces[0].tags == tolist(["fixture-egress"])
-    error_message = "a direct VPC egress region must keep network_tags when another region uses a connector"
-  }
-
-  assert {
-    condition     = output.network_tags["us-central1"] == null && output.network_tags["us-west1"] == tolist(["fixture-egress"])
-    error_message = "the network_tags output must report null for a connector region and the tags for the others"
-  }
+  expect_failures = [
+    var.network_tags,
+  ]
 }
 
 run "invalid_network_tag_is_rejected" {
