@@ -33,6 +33,25 @@ locals {
     for k, v in local.region_rolling_period_map : k => v
     if contains(var.slo.alerting.rolling_periods, v.rolling_period_key)
   } : {}
+
+  # Each policy's display_name and its length precondition read the same
+  # string. A precondition runs before the provider writes the policy, so a
+  # service_name known only at apply is checked before the policy is created.
+  # The custom service and SLOs carry the same name and are written first.
+  multi_region_alert_names = {
+    for k, _ in local.alerting_rolling_periods : k => "${var.service_name} - Multi-region ${k}d SLO Burn Rate Alert"
+  }
+  per_region_alert_names = {
+    for k, v in local.alerting_region_rolling_period_map : k => "${var.service_name} - ${v.region} ${v.rolling_period_key}d SLO Burn Rate Alert"
+  }
+  gclb_alert_names = {
+    for k, _ in local.alerting_rolling_periods : k => "${var.service_name} - GCLB ${k}d SLO Burn Rate Alert"
+  }
+
+  # Cloud Monitoring reads a duration back as whole seconds, so any other
+  # accepted spelling ("60.000000000s", "060s") would plan a diff on every run.
+  # Without enable_alerting the duration is unvalidated and reaches no policy.
+  alert_duration = try(format("%ds", tonumber(trimsuffix(var.slo.alerting.duration, "s"))), var.slo.alerting.duration)
 }
 
 resource "google_monitoring_custom_service" "this" {
@@ -138,7 +157,7 @@ resource "google_monitoring_slo" "success_gclb" {
 resource "google_monitoring_alert_policy" "slo_burn_rate_multi_region" {
   for_each = var.slo.enable_alerting ? local.alerting_rolling_periods : {}
 
-  display_name = "${var.service_name} - Multi-region ${each.key}d SLO Burn Rate Alert"
+  display_name = local.multi_region_alert_names[each.key]
   project      = var.project_id
   combiner     = "OR"
   severity     = var.slo.alerting.severity
@@ -151,7 +170,7 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_multi_region" {
         select_slo_burn_rate("${google_monitoring_slo.success_cr[each.key].id}", "60m")
       EOT
 
-      duration        = var.slo.alerting.duration
+      duration        = local.alert_duration
       comparison      = "COMPARISON_GT"
       threshold_value = var.slo.alerting.threshold
 
@@ -179,13 +198,20 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_multi_region" {
     EOT
     mime_type = "text/markdown"
   }
+
+  lifecycle {
+    precondition {
+      condition     = length(local.multi_region_alert_names[each.key]) <= 512
+      error_message = "service_name makes the SLO burn-rate alert display name longer than the 512 characters Cloud Monitoring accepts."
+    }
+  }
 }
 
 # Alert policies for per-region success SLO burn rates
 resource "google_monitoring_alert_policy" "slo_burn_rate_per_region" {
   for_each = var.slo.enable_alerting ? local.alerting_region_rolling_period_map : {}
 
-  display_name = "${var.service_name} - ${each.value.region} ${each.value.rolling_period_key}d SLO Burn Rate Alert"
+  display_name = local.per_region_alert_names[each.key]
   project      = var.project_id
   combiner     = "OR"
   severity     = var.slo.alerting.severity
@@ -198,7 +224,7 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_per_region" {
         select_slo_burn_rate("${google_monitoring_slo.success_cr_per_region[each.key].id}", "60m")
       EOT
 
-      duration        = var.slo.alerting.duration
+      duration        = local.alert_duration
       comparison      = "COMPARISON_GT"
       threshold_value = var.slo.alerting.threshold
 
@@ -225,13 +251,20 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_per_region" {
     EOT
     mime_type = "text/markdown"
   }
+
+  lifecycle {
+    precondition {
+      condition     = length(local.per_region_alert_names[each.key]) <= 512
+      error_message = "service_name and the region make the per-region SLO burn-rate alert display name longer than the 512 characters Cloud Monitoring accepts."
+    }
+  }
 }
 
 # Alert policy for success GCLB SLO burn rate
 resource "google_monitoring_alert_policy" "slo_burn_rate_gclb" {
   for_each = var.slo.enable_alerting && var.slo.monitor_gclb ? local.alerting_rolling_periods : {}
 
-  display_name = "${var.service_name} - GCLB ${each.key}d SLO Burn Rate Alert"
+  display_name = local.gclb_alert_names[each.key]
   project      = var.project_id
   combiner     = "OR"
   severity     = var.slo.alerting.severity
@@ -244,7 +277,7 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_gclb" {
         select_slo_burn_rate("${google_monitoring_slo.success_gclb[each.key].id}", "60m")
       EOT
 
-      duration        = var.slo.alerting.duration
+      duration        = local.alert_duration
       comparison      = "COMPARISON_GT"
       threshold_value = var.slo.alerting.threshold
 
@@ -270,5 +303,12 @@ resource "google_monitoring_alert_policy" "slo_burn_rate_gclb" {
       Please investigate the Cloud Run service for errors or performance issues across regions.
     EOT
     mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length(local.gclb_alert_names[each.key]) <= 512
+      error_message = "service_name makes the GCLB SLO burn-rate alert display name longer than the 512 characters Cloud Monitoring accepts."
+    }
   }
 }
