@@ -15,12 +15,14 @@ resource "google_service_account" "this" {
   description  = "A dedicated identity for the ${var.name} broker ingress to operate as."
 }
 
-// Authorize the ingress identity (and any extra_publishers) to publish
-// events to each of the regional broker topics.
+// Authorize the ingress identity (and any extra_publishers and
+// extra_publisher_groups) to publish events to each of the regional broker
+// topics.
 // NOTE: we use binding vs. member so this list is authoritative — any
-// additional publishers must be declared here via extra_publishers rather
-// than through separate google_pubsub_topic_iam_member resources, which
-// would be wiped on every apply.
+// additional publishers must be declared here via extra_publishers or
+// extra_publisher_groups rather than through separate
+// google_pubsub_topic_iam_member resources, which would be wiped on every
+// apply.
 resource "google_pubsub_topic_iam_binding" "ingress-publishes-events" {
   for_each = var.regions
 
@@ -30,14 +32,19 @@ resource "google_pubsub_topic_iam_binding" "ingress-publishes-events" {
   members = concat(
     ["serviceAccount:${google_service_account.this.email}"],
     [for sa in var.extra_publishers : "serviceAccount:${sa}"],
+    [for g in var.extra_publisher_groups : "group:${g}"],
   )
 }
 
-// Authorize the same publishers on each dedicated topic, so the ingress can
-// route events there. NOTE: direct extra_publishers bypass the ingress routing
-// entirely; only declare a type in dedicated_topics if no extra_publisher emits
-// it directly, or its events will keep landing on the shared topic. A type
+// Authorize the same service accounts on each dedicated topic, so the ingress
+// can route events there. extra_publisher_groups get no grant here, and a type
 // with ingress_only leaves extra_publishers off its dedicated topic.
+// NOTE: direct extra_publishers and extra_publisher_groups bypass the ingress
+// routing entirely; only declare a type in dedicated_topics if no direct
+// publisher emits it, or its events will keep landing on the shared topic.
+// They also bypass the ingress's ce-actor stamp: a direct publisher sets every
+// attribute itself, ce-actor included. On a topic with direct publishers,
+// ce-actor is not proof of who sent an event.
 resource "google_pubsub_topic_iam_binding" "ingress-publishes-dedicated-events" {
   for_each = local.dedicated-regional-types
 

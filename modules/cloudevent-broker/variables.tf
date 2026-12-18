@@ -126,6 +126,34 @@ variable "extra_publishers" {
   default     = []
 }
 
+variable "extra_publisher_groups" {
+  description = "Google group emails (without 'group:' prefix) whose members may publish onto each shared regional broker topic, for operators who emit events by hand. Unlike extra_publishers they get no grant on the dedicated topics. Listed in the same authoritative IAM binding, which is what lets a caller avoid a project-wide roles/pubsub.publisher."
+  type        = list(string)
+  default     = []
+  // An explicit null takes the default rather than failing inside the
+  // validation below.
+  nullable = false
+
+  validation {
+    // The local part is runs of letters, digits and _%+'- joined by single
+    // dots, so ".", "a.", ".a" and "a..b" fail. Each domain label is 1 to 63
+    // letters, digits and inner hyphens, as DNS allows, and the whole domain
+    // at most 253 characters, so an empty label
+    // (example..com), a trailing dot, a 64-character label or an overlong domain
+    // fails here, not as an invalid principal that rejects the whole
+    // authoritative binding at apply. HCL's && does not short-circuit, so a
+    // null element reaches lower() only through try().
+    condition = alltrue([
+      for g in var.extra_publisher_groups :
+      g != null
+      && can(regex("^[A-Za-z0-9_%+'-]+(\\.[A-Za-z0-9_%+'-]+)*@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$", g))
+      && !endswith(try(lower(g), ""), ".gserviceaccount.com")
+      && try(length(split("@", g)[1]) <= 253, false)
+    ])
+    error_message = "extra_publisher_groups takes bare group emails: a local part of ASCII letters, digits and _%+'- in runs joined by single dots, and a domain of at most 253 characters in labels of 1 to 63 letters, digits and inner hyphens, with no null entry, no 'group:' or other member prefix and no whitespace. Service accounts go in extra_publishers."
+  }
+}
+
 variable "ingress" {
   description = "Which type of ingress traffic to accept for the broker ingress Cloud Run service. Defaults to INGRESS_TRAFFIC_INTERNAL_ONLY so existing consumers see no diff. Set to INGRESS_TRAFFIC_ALL only when the broker must be reachable from outside any VPC (e.g. a CI environment without VPC connectivity)."
   type        = string
