@@ -201,8 +201,29 @@ resource "google_container_cluster" "this" {
     }
   }
 
-  # Configured with separate node_pool resources
-  # node_config {}
+  # Node pools are separate node_pool resources. This block configures only
+  # the default pool GKE creates with the cluster, which
+  # remove_default_node_pool then deletes. Without it that pool has Secure
+  # Boot off, which constraints/compute.requireShieldedVm refuses, and runs
+  # as the Compute Engine default service account, which the deployer would
+  # need actAs on.
+  dynamic "node_config" {
+    for_each = var.secure_default_node_pool ? ["placeholder"] : []
+    content {
+      service_account = google_service_account.cluster_default.email
+      shielded_instance_config {
+        enable_secure_boot          = true
+        enable_integrity_monitoring = true
+      }
+      workload_metadata_config {
+        mode = "GKE_METADATA"
+      }
+      metadata = {
+        disable-legacy-endpoints = "true"
+        block-project-ssh-keys   = "true"
+      }
+    }
+  }
 
   # Emitted when node auto-provisioning is enabled OR when an autoscaling
   # profile is set: the profile governs the standard per-node-pool cluster
@@ -403,7 +424,13 @@ resource "google_container_cluster" "this" {
 
   lifecycle {
     # https://github.com/hashicorp/terraform-provider-google/issues/6901
-    ignore_changes = [initial_node_count]
+    #
+    # node_config describes the default pool, which is deleted at create.
+    # GKE then reports the first remaining pool's config, or none, as the
+    # cluster's, and node_config is ForceNew, so the next plan would replace
+    # the cluster. A cluster with no node_config block reads it back as
+    # computed and plans no change, so ignoring it changes no such plan.
+    ignore_changes = [initial_node_count, node_config]
   }
 
   depends_on = [google_service_account_iam_member.terraform_gke_impersonation]

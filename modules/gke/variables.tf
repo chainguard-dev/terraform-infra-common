@@ -494,6 +494,12 @@ variable "advanced_datapath_observability_config" {
   default = {}
 }
 
+variable "secure_default_node_pool" {
+  type        = bool
+  default     = false
+  description = "Whether the temporary default node pool, which GKE creates with the cluster and the module then deletes, runs as the module's node service account with Secure Boot, integrity monitoring and the GKE metadata server. Set it where the project's folder enforces constraints/compute.requireShieldedVm, which refuses the pool's instances, and so the cluster create, while Secure Boot is off. Unset, the pool runs as the Compute Engine default service account, so the deployer also needs actAs on that account; set, it needs actAs only on the node service account (see service_account_impersonation_email). Takes effect only when the cluster is created: Terraform ignores later changes to it, because the default pool is gone by then."
+}
+
 variable "service_account_impersonation_email" {
   type        = string
   default     = null

@@ -88,6 +88,21 @@ output "node_pool_shielded_instance_configs" {
   }
 }
 
+output "default_node_pool_service_account" {
+  description = "The service account the temporary default node pool runs as, read from the planned cluster: the node service account when secure_default_node_pool is set, and null when it isn't, which means the Compute Engine default service account. For plan-time checks only: after a refresh, GKE reports the first remaining node pool's service account here, whether the flag is set or not."
+  value       = one(google_container_cluster.this.node_config[*].service_account)
+}
+
+output "default_node_pool_shielded_instance_config" {
+  description = "The temporary default node pool's shielded_instance_config, read from the planned cluster. Null unless secure_default_node_pool is set. For plan-time checks only: after a refresh, GKE reports the first remaining node pool's config here, whether the flag is set or not."
+  value       = one(flatten(google_container_cluster.this.node_config[*].shielded_instance_config))
+}
+
+output "node_service_account_impersonation_member" {
+  description = "The member granted roles/iam.serviceAccountUser on the node service account, read from the rendered binding. Null when service_account_impersonation_email is unset."
+  value       = one(google_service_account_iam_member.terraform_gke_impersonation[*].member)
+}
+
 output "node_service_account_roles" {
   description = "The project roles granted to the node service account, keyed as in extra_roles (the module's own keys are gcr, acr, log-writer, metrics-writer and monitoring-viewer)."
   value       = { for k, m in google_project_iam_member.cluster : k => m.role }
