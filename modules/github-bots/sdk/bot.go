@@ -30,7 +30,39 @@ const (
 	ContextKeyAttributes contextKey = "ce-attributes"
 	ContextKeyType       contextKey = "ce-type"
 	ContextKeySubject    contextKey = "ce-subject"
+
+	// ContextKeyID is the key of the event's ID in a handler's context. It
+	// is the ID that the event arrived with, and the SDK does not verify it.
+	//
+	// An event that GitHub delivered through the github-events module has
+	// GitHub's delivery ID (the X-GitHub-Delivery header) as its ID. Every
+	// delivery of that event to a handler has the same ID, including a
+	// redelivery, and two of GitHub's deliveries have different IDs.
+	//
+	// The module checks a webhook's signature over its body, and the
+	// signature does not cover that header. Another producer chooses its
+	// own IDs. Equal IDs therefore identify one event only among GitHub's
+	// own deliveries, and a handler that skips an event because it has seen
+	// the ID should also compare what the event is about.
+	ContextKeyID contextKey = "ce-id"
 )
+
+// eventContext returns ctx with what a handler can read about event: each
+// extension under its name (AttributeFromContext), all extensions under
+// ContextKeyAttributes, and the event's ID, type and subject under their
+// keys.
+func eventContext(ctx context.Context, event cloudevents.Event) context.Context {
+	for k, v := range event.Context.GetExtensions() {
+		ctx = context.WithValue(ctx, contextKey(k), v)
+	}
+
+	ctx = context.WithValue(ctx, ContextKeyAttributes, event.Extensions())
+	ctx = context.WithValue(ctx, ContextKeyID, event.ID())
+	ctx = context.WithValue(ctx, ContextKeyType, event.Type())
+	ctx = context.WithValue(ctx, ContextKeySubject, event.Subject())
+
+	return ctx
+}
 
 type Bot struct {
 	Name     string
@@ -130,15 +162,7 @@ func Serve(b Bot, opts ...ServeOption) {
 
 		// dispatch event to n handlers
 		if handler, ok := b.Handlers[EventType(event.Type())]; ok {
-			// loop over all event headers and add them to the context so they can be used by the handlers
-			for k, v := range event.Context.GetExtensions() {
-				ctx = context.WithValue(ctx, contextKey(k), v)
-			}
-
-			// add existing event attributes to context so they can be used by the handlers
-			ctx = context.WithValue(ctx, ContextKeyAttributes, event.Extensions())
-			ctx = context.WithValue(ctx, ContextKeyType, event.Type())
-			ctx = context.WithValue(ctx, ContextKeySubject, event.Subject())
+			ctx = eventContext(ctx, event)
 
 			switch h := handler.(type) {
 			case WorkflowRunArtifactHandler:
