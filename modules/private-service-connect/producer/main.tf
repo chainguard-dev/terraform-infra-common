@@ -103,6 +103,20 @@ resource "google_compute_region_target_https_proxy" "this" {
   url_map = google_compute_region_url_map.this.id
 
   certificate_manager_certificates = var.tls_certificates
+  ssl_policy                       = google_compute_region_ssl_policy.this[0].id
+}
+
+# Without an SSL policy the HTTPS proxy takes GCP's default (COMPATIBLE profile,
+# TLS 1.0 minimum), which accepts TLS 1.0, TLS 1.1 and static RSA key exchange.
+resource "google_compute_region_ssl_policy" "this" {
+  count = local.https ? 1 : 0
+
+  project                   = var.project
+  region                    = var.region
+  name                      = "${var.name}-ssl-policy"
+  profile                   = "MODERN"
+  min_tls_version           = "TLS_1_2"
+  post_quantum_key_exchange = "ENABLED"
 }
 
 # Internal ALB frontend. The REGIONAL_MANAGED_PROXY subnet must exist in the
