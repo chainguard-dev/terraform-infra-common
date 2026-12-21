@@ -38,6 +38,12 @@ variable "shards" {
   default     = 1
 }
 
+variable "time_to_drain" {
+  description = "Add a chart estimating the hours until the queued backlog drains, by priority class. Off by default: a dashboard already at Cloud Monitoring's 50-widget limit cannot take another tile."
+  type        = bool
+  default     = false
+}
+
 variable "latency_titles" {
   description = "Optional titles for the processing and scheduled-wait latency charts."
   type = object({
@@ -122,6 +128,87 @@ module "work-queued" {
     reduce          = "REDUCE_MAX"
     legend          = "waiting (not-before)"
   }]
+}
+
+locals {
+  // PromQL label matcher for the dispatcher, mirroring dsp_filter.
+  dsp_selector = var.shards == 1 ? (
+    "service_name=\"${local.dsp_name}\""
+    ) : (
+    "service_name=~\"${var.service_name}-[0-9]+-dsp\""
+  )
+
+  // The labels that name one queue in the time-to-drain estimate. Each shard
+  // has its own dispatcher service_name, but shards drain in parallel, so a
+  // sharded queue pools its shards' backlog and throughput into one queue
+  // rather than stacking one drain time per shard.
+  drain_queue = var.shards == 1 ? "service_name, queue_name" : "queue_name"
+  drain_class = "${local.drain_queue}, priority_class"
+
+  // The mean processing time of an attempt over the last hour, for each
+  // priority class with completions and for the whole queue. "> 0" drops a
+  // class with no completions instead of dividing by zero, so it takes the
+  // queue mean.
+  mean_latency = {
+    for name, by in {
+      class = local.drain_class
+      queue = local.drain_queue
+      } : name => format(
+      "sum by (%[1]s) (rate(workqueue_process_latency_seconds_sum{%[2]s}[1h])) / (sum by (%[1]s) (rate(workqueue_process_latency_seconds_count{%[2]s}[1h])) > 0)",
+      by, local.dsp_selector,
+    )
+  }
+
+  // Every replica of a dispatcher reports its whole backlog, so min dedups
+  // the replicas: a replica at capacity skips the queued read and keeps an
+  // older count, and min prefers the fresh one (drained classes read 0, not
+  // missing, for this). A sharded queue then sums its shards.
+  queued_by_class = var.shards == 1 ? (
+    "min by (${local.drain_class}) (workqueue_queued_keys_by_priority_class{${local.dsp_selector}})"
+    ) : (
+    "sum by (${local.drain_class}) (min by (service_name, queue_name, priority_class) (workqueue_queued_keys_by_priority_class{${local.dsp_selector}}))"
+  )
+}
+
+// An estimate of how long the queued backlog takes to drain: for each
+// priority class, the processing time its queued keys need (keys times the
+// class's recent mean processing time), divided by the processing time the
+// queue completed per second over the last hour. Each band is one class's
+// share; the top of the stack is the time until the queue is empty. The
+// chart does not stack bands in priority order, so a band's top edge is not
+// when that class finishes. With one class this is backlog over measured
+// throughput.
+//
+// The divisor is completed work, not workqueue_in_progress_keys: held leases
+// that are not finishing (orphans, slow retries) count as in progress but
+// drain nothing, so the key count overstates throughput.
+//
+// Limits: latency averages over the mix of recent work, so the estimate is
+// off when the backlog's keys are much larger or smaller than recent ones.
+// It is per attempt, so keys that need retries cost more than shown. An
+// attempt counts as work only when it ends, so builds longer than the hour
+// window make the estimate swing. It ignores new arrivals and keys waiting
+// on a not-before, shows nothing while no work completes, and matches the
+// dispatcher by service name only, not var.filter.
+module "time-to-drain" {
+  source       = "../../widgets/xy-promql"
+  title        = "Estimated hours to drain queued work (by priority class)"
+  promql_query = <<-EOT
+    (
+      ${local.queued_by_class}
+      * on (${local.drain_class}) (
+        (${local.mean_latency.class})
+        or on (${local.drain_class}) (
+          0 * ${local.queued_by_class}
+          + on (${local.drain_queue}) group_left () (${local.mean_latency.queue})
+        )
+      )
+    )
+    / on (${local.drain_queue}) group_left ()
+    (sum by (${local.drain_queue}) (rate(workqueue_process_latency_seconds_sum{${local.dsp_selector}}[1h])) > 0)
+    / 3600
+  EOT
+  plot_type    = "STACKED_AREA"
 }
 
 module "work-queued-lower-bound" {
@@ -416,6 +503,15 @@ locals {
       widget = module.work-queued-lower-bound.widget,
     }
     ],
+    var.time_to_drain ? [
+      {
+        yPos   = local.unit * 5,
+        xPos   = local.col[0],
+        height = local.unit,
+        width  = local.unit,
+        widget = module.time-to-drain.widget,
+      }
+    ] : [],
     var.max_retry > 0 ? [
       {
         yPos   = local.unit * 2,

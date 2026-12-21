@@ -29,6 +29,8 @@ module "workqueue-state" {
 - `scope` - Workqueue scope: "regional" or "global"
 - `filter` - Additional metric filters to apply
 - `collapsed` - Whether the section starts collapsed
+- `latency_titles` - Optional titles for the processing and scheduled-wait latency charts
+- `time_to_drain` - Add the estimated time-to-drain chart (default: `false`). Off by default because a dashboard already at Cloud Monitoring's 50-widget limit cannot take another tile
 
 ## Included Metrics
 
@@ -42,6 +44,7 @@ The section displays:
 - Maximum task attempts
 - Time to completion by priority
 - Dead letter queue size (when max_retry > 0)
+- Estimated hours to drain the queued backlog, by priority class (when `time_to_drain = true`). For each class it takes the queued keys times the class's recent mean processing time, falling back to the queue's mean for a class with no recent completions, divided by the processing time the queue completed per second over the last hour. The top of the stack is the time until the queue is empty; a sharded queue pools its shards, since they drain in parallel. It assumes queued keys cost about what recent ones did, and ignores new arrivals and keys waiting on a not-before
 
 All widgets group by `queue_name` in addition to `service_name`, so that
 multiple reconcilers (workqueues) running inside the same Cloud Run service —
@@ -52,7 +55,9 @@ rather than commingled. Queues that don't set a name report the empty
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
-No requirements.
+| Name | Version |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
 
 ## Providers
 
@@ -72,6 +77,7 @@ No providers.
 | <a name="module_percent-deduped"></a> [percent-deduped](#module\_percent-deduped) | ../../widgets/xy-ratio | n/a |
 | <a name="module_process-latency"></a> [process-latency](#module\_process-latency) | ../../widgets/latency | n/a |
 | <a name="module_time-to-completion"></a> [time-to-completion](#module\_time-to-completion) | ../../widgets/latency | n/a |
+| <a name="module_time-to-drain"></a> [time-to-drain](#module\_time-to-drain) | ../../widgets/xy-promql | n/a |
 | <a name="module_time-until-eligible"></a> [time-until-eligible](#module\_time-until-eligible) | ../../widgets/latency | n/a |
 | <a name="module_wait-latency"></a> [wait-latency](#module\_wait-latency) | ../../widgets/latency | n/a |
 | <a name="module_width"></a> [width](#module\_width) | ../width | n/a |
@@ -92,10 +98,12 @@ No resources.
 | <a name="input_concurrent_work"></a> [concurrent\_work](#input\_concurrent\_work) | n/a | `number` | n/a | yes |
 | <a name="input_dispatcher_name"></a> [dispatcher\_name](#input\_dispatcher\_name) | n/a | `string` | `""` | no |
 | <a name="input_filter"></a> [filter](#input\_filter) | n/a | `list(string)` | `[]` | no |
+| <a name="input_latency_titles"></a> [latency\_titles](#input\_latency\_titles) | Optional titles for the processing and scheduled-wait latency charts. | <pre>object({<br/>    process = optional(string, "Work processing latency (p99)")<br/>    wait    = optional(string, "Work wait times (p99 by priority)")<br/>  })</pre> | `{}` | no |
 | <a name="input_max_retry"></a> [max\_retry](#input\_max\_retry) | n/a | `number` | `0` | no |
 | <a name="input_receiver_name"></a> [receiver\_name](#input\_receiver\_name) | n/a | `string` | `""` | no |
 | <a name="input_service_name"></a> [service\_name](#input\_service\_name) | n/a | `string` | n/a | yes |
 | <a name="input_shards"></a> [shards](#input\_shards) | Number of workqueue shards. When > 1, filters match all shards. | `number` | `1` | no |
+| <a name="input_time_to_drain"></a> [time\_to\_drain](#input\_time\_to\_drain) | Add a chart estimating the hours until the queued backlog drains, by priority class. Off by default: a dashboard already at Cloud Monitoring's 50-widget limit cannot take another tile. | `bool` | `false` | no |
 | <a name="input_title"></a> [title](#input\_title) | n/a | `string` | `"Workqueue State"` | no |
 
 ## Outputs
