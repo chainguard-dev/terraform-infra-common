@@ -58,3 +58,16 @@ run "forwards_regional_scaling" {
     error_message = "a region absent from regional-scaling must keep scaling"
   }
 }
+
+run "renders_request_concurrency" {
+  command = plan
+
+  variables {
+    scaling = { max_instances = 10, service_max_instances = 10, max_instance_request_concurrency = 8 }
+  }
+
+  assert {
+    condition     = output.request_concurrency == { "us-central1" = 8, "us-west1" = 8 }
+    error_message = "every region must render scaling's max_instance_request_concurrency in request_concurrency"
+  }
+}

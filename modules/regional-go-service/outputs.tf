@@ -41,6 +41,11 @@ output "scaling" {
   value       = module.this.scaling
 }
 
+output "request_concurrency" {
+  description = "Rendered requests one instance serves at once, keyed by region. Cloud Run computes it when scaling leaves max_instance_request_concurrency unset."
+  value       = module.this.request_concurrency
+}
+
 output "tag_bindings" {
   description = "Cloud Run tag binding parents, values and locations, keyed by region/tag key."
   value       = module.this.tag_bindings

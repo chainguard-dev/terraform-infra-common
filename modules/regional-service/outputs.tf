@@ -72,6 +72,11 @@ output "scaling" {
   }
 }
 
+output "request_concurrency" {
+  description = "Rendered requests one instance serves at once, keyed by region. Cloud Run computes it when scaling leaves max_instance_request_concurrency unset."
+  value       = { for region, service in google_cloud_run_v2_service.this : region => service.template[0].max_instance_request_concurrency }
+}
+
 output "tag_bindings" {
   description = "Cloud Run tag binding parents, values and locations, keyed by region/tag key."
   value = { for key, binding in google_tags_location_tag_binding.this : key => {
