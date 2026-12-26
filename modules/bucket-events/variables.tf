@@ -11,6 +11,29 @@ variable "bucket" {
   type        = string
 }
 
+variable "object_name_prefix" {
+  description = "Only send events for objects whose names start with this prefix. Null watches the whole bucket. At most 1,024 bytes as UTF-8, Cloud Storage's object name limit. Changing it replaces the bucket notification."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.object_name_prefix == null || try(length(var.object_name_prefix) > 0, false)
+    error_message = "object_name_prefix must be null or a non-empty string."
+  }
+
+  # Checked at plan because the API refuses a longer prefix only after the
+  # replacement has destroyed the old notification. length() counts
+  # characters, so the UTF-8 byte count is derived from the base64 length:
+  # 3 bytes per 4 characters, less one per "=" of padding.
+  validation {
+    condition = var.object_name_prefix == null || try(
+      3 * length(base64encode(var.object_name_prefix)) / 4 - length(regexall("=", base64encode(var.object_name_prefix))) <= 1024,
+      false,
+    )
+    error_message = "object_name_prefix must be at most 1,024 bytes as UTF-8, Cloud Storage's limit for object names."
+  }
+}
+
 variable "regions" {
   description = "A map from region names to a network and subnetwork. The bucket must be in one of these regions."
   type = map(object({

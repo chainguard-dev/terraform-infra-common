@@ -250,10 +250,11 @@ resource "google_pubsub_topic" "internal" {
 
 // Create a notification to the topic.
 resource "google_storage_notification" "notification" {
-  bucket         = var.bucket
-  payload_format = "JSON_API_V1"
-  topic          = google_pubsub_topic.internal.id
-  event_types    = var.gcs_event_types
+  bucket             = var.bucket
+  payload_format     = "JSON_API_V1"
+  topic              = google_pubsub_topic.internal.id
+  event_types        = var.gcs_event_types
+  object_name_prefix = var.object_name_prefix
 
   // We depend on the IAM binding granting the GCS service account pubsub.publisher
   // on the topic. GCP IAM is eventually consistent, and the GCS notification API
