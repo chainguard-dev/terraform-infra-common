@@ -125,7 +125,8 @@ module "authorize-delivery" {
 
   project_id = var.project_id
   region     = local.region
-  name       = var.name
+  // Read off the service, so the grant waits until the service exists.
+  name = module.this.names[local.region]
 
   service-account = google_service_account.delivery.email
 }
@@ -261,8 +262,11 @@ resource "google_storage_notification" "notification" {
   // validates this permission at creation time, so we also depend on the trampoline
   // service to provide natural delay for IAM propagation (and to ensure the
   // processing pipeline is ready before we enable event delivery).
+  // Without a replay, the push subscription would miss messages published
+  // before it was created, so it comes first too.
   depends_on = [
     google_pubsub_topic_iam_binding.binding,
+    google_pubsub_subscription.this,
     module.this,
   ]
 }
