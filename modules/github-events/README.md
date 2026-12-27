@@ -21,7 +21,11 @@ More information on GitHub webhooks:
 - https://docs.github.com/en/webhooks/webhook-events-and-payloads
 
 Events are published as they are received from GitHub, and are not transformed in
-any way. The events are published to a broker, which can be used to fan out the
+any way, except `repository_advisory`. That one can hold a vulnerability report
+that is not public yet, so only its action, repository, organization,
+installation, and the advisory's `ghsa_id` and `html_url` are published. The
+`advisoryurl` extension holds that URL too. Consumers read the advisory from
+GitHub with credentials that may see it. The events are published to a broker, which can be used to fan out the
 events to other services, or filter based on their type.
 
 You can use this with `cloudevent-recorder` to record GitHub events to a BigQuery table.
@@ -114,7 +118,7 @@ The `public-urls` output will be populated with the `.run.app` URL for each regi
 
 ## Using with `cloudevent-recorder`
 
-The event payloads produced by this module are the full GitHub webhook payloads, and are not transformed in any way. If you want to record these events using `cloudevent-recorder`, you must set `ignore_unknown_fields`, since event payloads will not match the schema.
+The event payloads produced by this module are the full GitHub webhook payloads, and are not transformed in any way (except `repository_advisory`, as described above). If you want to record these events using `cloudevent-recorder`, you must set `ignore_unknown_fields`, since event payloads will not match the schema.
 
 The schemas that describe which fields get recorded are defined in `./schemas/event_types.go`, and the BQ schemas are generated using `./cmd/schemagen`. To add fields or new types, modify the `event_types.go` file and run `go generate ./...`.
 

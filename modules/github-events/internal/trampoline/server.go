@@ -204,6 +204,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	var advisoryURL string
+	if originalEventType == repositoryAdvisoryEvent {
+		if payload, advisoryURL, err = redactRepositoryAdvisory(payload); err != nil {
+			log.Errorf("refusing to forward an advisory event %q: %v", github.DeliveryID(r), err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+	}
+
 	log.Debugf("forwarding event: %s", t)
 
 	event := cloudevents.NewEvent()
@@ -263,6 +272,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	extensions := event.Extensions()
 	if len(extensions) > 0 {
 		log.Debugf("cloud event extensions: %+v", extensions)
+	}
+
+	// Add advisoryurl extension for repository advisory events, whose forwarded
+	// payload says little else. It is set after the extensions are logged, since
+	// the advisory may be private.
+	if advisoryURL != "" {
+		event.SetExtension("advisoryurl", advisoryURL)
 	}
 
 	if err := event.SetData(cloudevents.ApplicationJSON, eventData{
