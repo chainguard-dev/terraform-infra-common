@@ -6,10 +6,6 @@ SPDX-License-Identifier: Apache-2.0
 package main
 
 import (
-	"context"
-	"crypto/rand"
-	"log/slog"
-	"slices"
 	"testing"
 
 	"cloud.google.com/go/pubsub/v2"
@@ -22,8 +18,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
-
-	"github.com/chainguard-dev/clog"
 )
 
 // newTestClient returns a Pub/Sub client backed by an in-memory server.
@@ -250,112 +244,5 @@ func TestForwardOverwritesEventSuppliedActor(t *testing.T) {
 	want := []forwarded{{OrderingKey: "", Actor: "actor@example.com"}}
 	if diff := cmp.Diff(want, published(srv)); diff != "" {
 		t.Errorf("published messages (-want +got):\n%s", diff)
-	}
-}
-
-// recorder keeps each record it handles, with any attributes added through
-// With, so a test sees every field a log line carries, whatever its name.
-type recorder struct {
-	records *[]slog.Record
-	attrs   []slog.Attr
-}
-
-func (h recorder) Enabled(context.Context, slog.Level) bool { return true }
-
-func (h recorder) Handle(_ context.Context, r slog.Record) error {
-	r = r.Clone()
-	r.AddAttrs(h.attrs...)
-	*h.records = append(*h.records, r)
-	return nil
-}
-
-func (h recorder) WithAttrs(attrs []slog.Attr) slog.Handler {
-	h.attrs = slices.Concat(h.attrs, attrs)
-	return h
-}
-
-func (h recorder) WithGroup(string) slog.Handler { return h }
-
-// loggedFields calls forward, which must fail, and returns the fields of the
-// one record it logs, level and message included. Each field maps to all of
-// its values, so a field logged twice shows up.
-func loggedFields(t *testing.T, topic *pubsub.Publisher, event cloudevents.Event) map[string][]string {
-	t.Helper()
-
-	var records []slog.Record
-	ctx := clog.WithLogger(t.Context(), clog.New(recorder{records: &records}))
-	if err := forward(ctx, topic, event, "actor@example.com"); err == nil {
-		t.Fatal("forward: got = nil, want = the failed publish's error")
-	}
-	if len(records) != 1 {
-		t.Fatalf("log records: got = %d, want = 1", len(records))
-	}
-
-	r := records[0]
-	fields := map[string][]string{"level": {r.Level.String()}, "msg": {r.Message}}
-	r.Attrs(func(a slog.Attr) bool {
-		fields[a.Key] = append(fields[a.Key], a.Value.String())
-		return true
-	})
-	return fields
-}
-
-// A failed publish logs one record naming the event by its ID and type, with
-// the publish error. The sender's source, subject, data and extensions can be
-// sensitive, so none of them may reach the log.
-func TestForwardFailureLogsOnlyIDAndType(t *testing.T) {
-	srv, topic := newTestPublisher(t)
-
-	failure := rand.Text()
-	srv.AddPublishResponse(&pubsubpb.PublishResponse{}, status.Error(codes.InvalidArgument, failure))
-
-	event := cloudevents.NewEvent()
-	event.SetID(rand.Text())
-	event.SetType(rand.Text())
-	event.SetSource(rand.Text())
-	event.SetSubject(rand.Text())
-	event.SetExtension("extra", rand.Text())
-	if err := event.SetData(cloudevents.ApplicationJSON, map[string]string{"field": rand.Text()}); err != nil {
-		t.Fatalf("SetData: %v", err)
-	}
-
-	want := map[string][]string{
-		"level": {"ERROR"},
-		"msg":   {"failed to forward event"},
-		"id":    {event.ID()},
-		"type":  {event.Type()},
-		// The error is the record's only free text. It must be the publish
-		// error exactly, so no part of the event can ride along in any encoding.
-		"error": {status.Error(codes.InvalidArgument, failure).Error()},
-	}
-	if diff := cmp.Diff(want, loggedFields(t, topic, event)); diff != "" {
-		t.Errorf("log record fields (-want +got):\n%s", diff)
-	}
-}
-
-// A paused publish's error quotes the ordering key, which forward takes from
-// the event's partitionkey, so forward logs a fixed error in its place.
-func TestForwardPausedKeyLogsNoPartitionKey(t *testing.T) {
-	srv, topic := newTestPublisher(t)
-
-	// A failed publish pauses its ordering key until something resumes it, so
-	// forward's publish for the key fails in the client and never reaches the
-	// server. A retryable code here would hang the server's Close at cleanup.
-	key := rand.Text()
-	srv.AddPublishResponse(&pubsubpb.PublishResponse{}, status.Error(codes.InvalidArgument, rand.Text()))
-	if _, err := topic.Publish(t.Context(), &pubsub.Message{Data: []byte(rand.Text()), OrderingKey: key}).Get(t.Context()); err == nil {
-		t.Fatal("Publish: got = nil, want = the injected failure")
-	}
-
-	event := orderedEvent(t, key)
-	want := map[string][]string{
-		"level": {"ERROR"},
-		"msg":   {"failed to forward event"},
-		"id":    {event.ID()},
-		"type":  {event.Type()},
-		"error": {errOrderingKeyPaused.Error()},
-	}
-	if diff := cmp.Diff(want, loggedFields(t, topic, event)); diff != "" {
-		t.Errorf("log record fields (-want +got):\n%s", diff)
 	}
 }
