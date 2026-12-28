@@ -58,6 +58,23 @@ processors:
       metric:
         - name == "process_start_time_seconds"
 
+  # An application that runs two instances of one instrumented component
+  # tells them apart with instrumentation scope attributes, which the
+  # Prometheus exporter writes as otel_scope_<attribute> labels. The
+  # prometheus receiver moves those labels off the data points and into the
+  # scope, and the googlemanagedprometheus exporter does not write scope
+  # attributes to a series. Without this step the instances' points reach
+  # Managed Prometheus with identical labels. "insert" keeps an attribute
+  # that a data point already has. This runs after the attributes processor,
+  # so a scope attribute called team or service_name does not replace the
+  # label that this module sets.
+  transform/scope_attributes:
+    error_mode: ignore
+    metric_statements:
+      - context: datapoint
+        statements:
+          - merge_maps(datapoint.attributes, instrumentation_scope.attributes, "insert")
+
   attributes:
     actions:
       - action: insert
@@ -140,5 +157,5 @@ service:
   pipelines:
     metrics:
       receivers: [prometheus]
-      processors: [metricstarttime, filter/process_start_time, batch, memory_limiter, resourcedetection, resource, attributes]
+      processors: [metricstarttime, filter/process_start_time, batch, memory_limiter, resourcedetection, resource, attributes, transform/scope_attributes]
       exporters: [googlemanagedprometheus]
