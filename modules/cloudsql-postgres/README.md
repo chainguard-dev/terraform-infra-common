@@ -40,7 +40,7 @@ module "postgres" {
 
 ## Upgrade note: `team` and `product` labels
 
-The module no longer sets `team` or `product` user labels on the Cloud SQL instance, which supports [Resource Manager tags](https://docs.cloud.google.com/resource-manager/docs/tags/tags-supported-services); attribute it with tags instead. The `team` and `product` inputs are still accepted so existing callers keep planning, but they have no effect. On the first apply after upgrading, Terraform removes the previously applied labels from the instance in place.
+The module no longer sets `team` or `product` user labels on the Cloud SQL instance, which supports [Resource Manager tags](https://docs.cloud.google.com/resource-manager/docs/tags/tags-supported-services); attribute it with tags instead. The `product` input is still accepted so existing callers keep planning, but it has no effect. `team` is still required and still sets the instance's `squad` label. On the first apply after upgrading, Terraform removes the `team` and `product` labels from the instance in place, unless you set them through `labels`.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -108,7 +108,7 @@ No modules.
 | <a name="input_retain_backups_on_delete"></a> [retain\_backups\_on\_delete](#input\_retain\_backups\_on\_delete) | When true, Cloud SQL keeps the instance's backups after the instance is deleted. Null leaves it off, and a plan turns off retention enabled outside Terraform. | `bool` | `null` | no |
 | <a name="input_ssl_mode"></a> [ssl\_mode](#input\_ssl\_mode) | SSL mode for the Cloud SQL instance. Default is TRUSTED\_CLIENT\_CERTIFICATE\_REQUIRED. | `string` | `"TRUSTED_CLIENT_CERTIFICATE_REQUIRED"` | no |
 | <a name="input_storage_gb"></a> [storage\_gb](#input\_storage\_gb) | Initial SSD storage size in GB. | `number` | `256` | no |
-| <a name="input_team"></a> [team](#input\_team) | Team label to apply to resources (replaces deprecated 'squad'). | `string` | n/a | yes |
+| <a name="input_team"></a> [team](#input\_team) | Sets the instance's `squad` user label. | `string` | n/a | yes |
 | <a name="input_tier"></a> [tier](#input\_tier) | Machine tier for the Cloud SQL instance. | `string` | `"db-perf-optimized-N-16"` | no |
 | <a name="input_transaction_log_retention_days"></a> [transaction\_log\_retention\_days](#input\_transaction\_log\_retention\_days) | Days of transaction logs kept for point-in-time recovery: 1 to 7 on ENTERPRISE, 1 to 35 on ENTERPRISE\_PLUS. Set it together with backup\_retained\_count, and below it. Null leaves the instance's current value, which Cloud SQL defaults to 7 on ENTERPRISE and 14 on ENTERPRISE\_PLUS. | `number` | `null` | no |
 

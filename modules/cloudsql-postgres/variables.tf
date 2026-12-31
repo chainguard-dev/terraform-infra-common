@@ -41,7 +41,7 @@ variable "ssl_mode" {
 }
 
 variable "team" {
-  description = "Team label to apply to resources (replaces deprecated 'squad')."
+  description = "Sets the instance's `squad` user label."
   type        = string
 }
 
